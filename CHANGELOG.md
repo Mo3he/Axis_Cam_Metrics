@@ -7,6 +7,10 @@
   rule, or an unknown action. Before, it answered 200 and dropped the change,
   so the settings dialog closed as if the rule was saved. The dialog now shows
   the error.
+- **Home Assistant:** discovery messages past the 100th in one pass were
+  dropped. Turning "all metrics" off could leave an entity behind (seen with
+  "larod clients"), and turning it on could miss one. The MQTT client now
+  queues enough messages for a full pass, and logs any that fail.
 
 ## 0.1.9 - 2026-11-26
 
