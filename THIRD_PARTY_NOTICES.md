@@ -3,6 +3,9 @@
 The packaging and app code in this repository is licensed under the BSD 3-Clause
 License; bundled upstream components retain their own licenses.
 
+The package ships the bundled licenses in `THIRD_PARTY_LICENSES.txt`, written
+from the Paho source at build time (uPlot's is in `html/vendor/LICENSE`).
+
 ## Axis ACAP Native SDK
 
 - Project: <https://developer.axis.com/acap/>
