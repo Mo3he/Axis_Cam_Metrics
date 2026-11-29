@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Alerts:** the rules API now answers 400 with the reason when it rejects a
+  change: an invalid rule id, a full rule table (64 rules), deleting a built-in
+  rule, or an unknown action. Before, it answered 200 and dropped the change,
+  so the settings dialog closed as if the rule was saved. The dialog now shows
+  the error.
 - **Home Assistant:** discovery messages past the 100th in one pass were
   dropped. Turning "all metrics" off could leave an entity behind (seen with
   "larod clients"), and turning it on could miss one. The MQTT client now
