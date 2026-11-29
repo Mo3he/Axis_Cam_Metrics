@@ -8,7 +8,8 @@
   unclean stop the newest samples were read as the oldest. History is now
   restored in time order from every record on the card (which also keeps the
   last samples before an unclean stop), and range queries select samples by
-  time, so a clock set backwards cannot break them either.
+  time, so samples older than the range are left out even when the history is
+  not in time order.
 
 ## 0.1.9 - 2026-11-26
 

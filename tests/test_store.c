@@ -329,10 +329,11 @@ static void test_restore_after_metric_set_shrinks(void) {
     metrics_registry_clear(&narrow);
 }
 
-/* The clock can step backwards (NTP correcting a wrong time); a window query
- * must still return only samples inside the window. */
-static void test_series_query_after_clock_step_back(void) {
-    printf("series query after the clock steps back\n");
+/* After the clock is set back the ring is out of time order. Only "nothing
+ * older than since" is guaranteed: samples recorded before the step are newer
+ * than the clock and still come first. */
+static void test_series_query_excludes_older_samples_out_of_order(void) {
+    printf("series query leaves out older samples that are out of order\n");
 
     const char *ids[] = {"a"};
     MetricRegistry registry;
@@ -369,7 +370,7 @@ int main(void) {
     test_fine_interval_change();
     test_restore_full_ring_with_stale_header();
     test_restore_after_metric_set_shrinks();
-    test_series_query_after_clock_step_back();
+    test_series_query_excludes_older_samples_out_of_order();
 
     printf("\n%s\n", failures ? "FAILED" : "all tests passed");
     return failures ? 1 : 0;

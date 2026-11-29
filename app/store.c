@@ -308,9 +308,9 @@ guint store_series(Store *store,
     guint written = 0;
     guint start = (tier->head + tier->capacity - tier->count) % tier->capacity;
 
-    /* Selected by time, not by skipping a prefix: after a clock step back the
-     * ring is not in time order, and a window must still hold only its own
-     * samples. */
+    /* Selected by time, not by skipping a prefix: the ring is not always in
+     * time order (the clock can be set back), and samples older than the
+     * window must never be included. Samples newer than the clock still are. */
     guint matched = 0;
     for (guint i = 0; i < tier->count; i++)
         if (tier->timestamps[(start + i) % tier->capacity] >= since)
