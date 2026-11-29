@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.10 - 2026-11-29
 
+- Release 0.1.10.
 - Fix the 12 hour, 7 day and 30 day ranges on devices that have kept history
   for 30 days: after a restart they returned the whole 30-day buffer out of
   order. The history file's index is written only periodically, so after an
