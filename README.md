@@ -11,6 +11,8 @@ Real-time device metrics dashboard for AXIS cameras and recorders, with REST, Pr
 
 <img width="1944" height="1281" alt="Screenshot 2026-08-31 at 10 27 33" src="https://github.com/user-attachments/assets/5b978250-0965-479f-aa55-c434be6d8063" />
 
+**[Visit the Homepage](https://mo3he.github.io/Axis_Cam_Metrics/)**
+
 -----
 > **Disclaimer:** Independent, community-developed ACAP package. Not an official
 > Axis product and not affiliated with, endorsed by, or supported by Axis
