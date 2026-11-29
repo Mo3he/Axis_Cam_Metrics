@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Stopping or restarting the app took 10 s longer than needed whenever alert
+  rules exist: freeing the event handler after the main loop stopped waited for
+  a reply that never came. The event service drops the alert events when the
+  app exits, so at exit the app no longer frees them itself.
 - **Alerts:** the rules API now answers 400 with the reason when it rejects a
   change: an invalid rule id, a full rule table (64 rules), deleting a built-in
   rule, or an unknown action. Before, it answered 200 and dropped the change,
