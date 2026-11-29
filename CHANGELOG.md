@@ -1,10 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- The package now ships `THIRD_PARTY_LICENSES.txt` with the license and
-  notices of the statically linked Eclipse Paho MQTT C library.
-
 ## 0.1.10 - 2026-11-29
 
 - Release 0.1.10.
@@ -29,6 +24,8 @@
   dropped. Turning "all metrics" off could leave an entity behind (seen with
   "larod clients"), and turning it on could miss one. The MQTT client now
   queues enough messages for a full pass, and logs any that fail.
+- The package now ships `THIRD_PARTY_LICENSES.txt` with the license and
+  notices of the statically linked Eclipse Paho MQTT C library.
 
 ## 0.1.9 - 2026-11-26
 
