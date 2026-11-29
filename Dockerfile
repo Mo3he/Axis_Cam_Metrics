@@ -43,9 +43,21 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
 COPY app /opt/app/
 COPY LICENSE /opt/app/LICENSE
 WORKDIR /opt/app
-RUN sed -i "s/\"BUILDARCH\"/\"${ARCH}\"/" manifest.json && \
+# Paho is linked statically, so its notices ship with the binary (uPlot's
+# license is already in html/vendor/LICENSE).
+RUN rule='==============================================================================' && \
+    paho="/tmp/paho.mqtt.c-${PAHO_VERSION}" && \
+    { printf 'THIRD-PARTY SOFTWARE IN THE METRICS ACAP\n\n'; \
+      printf 'Apart from the app code (BSD 3-Clause, see LICENSE), the app binary\n'; \
+      printf 'contains Eclipse Paho MQTT C %s, used under the Eclipse Distribution\n' "$PAHO_VERSION"; \
+      printf 'License 1.0. The web page bundles uPlot (MIT, see html/vendor/LICENSE).\n'; \
+      for f in LICENSE NOTICE edl-v10; do \
+          printf '\n%s\nEclipse Paho MQTT C: %s\n%s\n\n' "$rule" "$f" "$rule"; \
+          cat "$paho/$f" || exit 1; \
+      done; } > THIRD_PARTY_LICENSES.txt && \
+    sed -i "s/\"BUILDARCH\"/\"${ARCH}\"/" manifest.json && \
     find . -name .DS_Store -delete && \
-    . /opt/axis/acapsdk/environment-setup* && acap-build ./
+    . /opt/axis/acapsdk/environment-setup* && acap-build ./ -a THIRD_PARTY_LICENSES.txt
 
 FROM scratch
 COPY --from=package /opt/app/*.eap /
