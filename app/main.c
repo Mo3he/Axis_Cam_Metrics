@@ -23,6 +23,7 @@
 #include "influx.h"
 #include "metrics.h"
 #include "mqtt.h"
+#include "param_lines.h"
 #include "persist.h"
 #include "procs.h"
 #include "selection.h"
@@ -423,6 +424,11 @@ static gboolean apply_settings_body(const char *body, gboolean *failed) {
 
         gchar *name = url_decode(*pair, (gsize)(separator - *pair));
         gchar *value = url_decode(separator + 1, strlen(separator + 1));
+        gchar *clean = param_lines_clean(value);
+        if (clean) {
+            g_free(value);
+            value = clean;
+        }
         Parameter *parameter = find_parameter(name);
         GError *error = NULL;
 
@@ -767,6 +773,7 @@ int main(void) {
         g_clear_error(&error);
         return EXIT_FAILURE;
     }
+    param_lines_watch(parameter_handle);
 
     for (gsize i = 0; i < G_N_ELEMENTS(parameters); i++) {
         load_parameter(&parameters[i]);
