@@ -10,6 +10,19 @@
   last samples before an unclean stop), and range queries select samples by
   time, so samples older than the range are left out even when the history is
   not in time order.
+- Stopping or restarting the app took 10 s longer than needed whenever alert
+  rules exist: freeing the event handler after the main loop stopped waited for
+  a reply that never came. The event service drops the alert events when the
+  app exits, so at exit the app no longer frees them itself.
+- **Alerts:** the rules API now answers 400 with the reason when it rejects a
+  change: an invalid rule id, a full rule table (64 rules), deleting a built-in
+  rule, or an unknown action. Before, it answered 200 and dropped the change,
+  so the settings dialog closed as if the rule was saved. The dialog now shows
+  the error.
+- **Home Assistant:** discovery messages past the 100th in one pass were
+  dropped. Turning "all metrics" off could leave an entity behind (seen with
+  "larod clients"), and turning it on could miss one. The MQTT client now
+  queues enough messages for a full pass, and logs any that fail.
 
 ## 0.1.9 - 2026-11-26
 
