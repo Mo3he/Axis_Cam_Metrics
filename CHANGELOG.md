@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Update Eclipse Paho MQTT C to 1.3.16.
+
 ## 0.1.10 - 2026-11-29
 
 - Starts on AXIS OS 11.11: the build used a GLib function that AXIS OS 11
