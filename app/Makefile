@@ -8,6 +8,10 @@ PKGS = axparameter axevent glib-2.0 gio-2.0 libcurl
 APP_VERSION := $(shell sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9][^"]*\)".*/\1/p' manifest.json | head -1)
 
 CFLAGS += -Wall -Wextra -Werror -DAPP_VERSION=\"$(APP_VERSION)\" $(shell pkg-config --cflags $(PKGS))
+# AXIS OS 11.11 ships GLib 2.66. Newer headers otherwise turn
+# g_string_free(s, FALSE) into g_string_free_and_steal(), which it lacks, and
+# the app stops at start with "undefined symbol".
+CFLAGS += -DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_66 -DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_66
 LDFLAGS += -Wl,-z,noexecstack
 # paho is static because AXIS OS 13 does not ship it; OpenSSL is dynamic because
 # both OS versions do, and the device has a real CA trust store.

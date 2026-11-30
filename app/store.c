@@ -162,7 +162,7 @@ void store_push(Store *store, const float *values, gint64 timestamp) {
     if (store->tiers[0].callback) {
         pending[0] = store->tiers[0].callback;
         pending_data[0] = store->tiers[0].callback_data;
-        pending_values[0] = g_memdup2(values, store->n_metrics * sizeof(float));
+        pending_values[0] = store_memdup(values, store->n_metrics * sizeof(float));
     }
 
     for (guint i = 1; i < STORE_TIERS; i++) {
@@ -184,7 +184,7 @@ void store_push(Store *store, const float *values, gint64 timestamp) {
             if (tier->callback) {
                 pending[i] = tier->callback;
                 pending_data[i] = tier->callback_data;
-                pending_values[i] = g_memdup2(store->scratch, store->n_metrics * sizeof(float));
+                pending_values[i] = store_memdup(store->scratch, store->n_metrics * sizeof(float));
             }
             memset(tier->acc, 0, store->n_metrics * sizeof(double));
             memset(tier->acc_n, 0, store->n_metrics * sizeof(guint));
