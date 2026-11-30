@@ -296,7 +296,7 @@ gchar *api_series_json(const Api *api, const char *query) {
 
         /* Every metric shares one sample clock, so timestamps are emitted once. */
         if (!shared_timestamps && n > 0) {
-            shared_timestamps = g_memdup2(timestamps, n * sizeof(gint64));
+            shared_timestamps = store_memdup(timestamps, n * sizeof(gint64));
             shared_count = n;
         }
 

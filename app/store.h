@@ -4,6 +4,7 @@
 #include "metrics.h"
 
 #include <glib.h>
+#include <string.h>
 
 #define STORE_TIERS 3
 
@@ -78,5 +79,12 @@ guint store_series(Store *store,
 
 guint store_tier_span_s(const Store *store, guint tier_index);
 gsize store_bytes(const Store *store);
+
+/* g_memdup2() needs GLib 2.68; AXIS OS 11.11 ships 2.66. */
+static inline gpointer store_memdup(gconstpointer data, gsize size) {
+    gpointer copy = g_malloc(size);
+    memcpy(copy, data, size);
+    return copy;
+}
 
 #endif /* STORE_H */
