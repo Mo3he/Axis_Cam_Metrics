@@ -1,12 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.10 - 2026-11-29
 
 - Starts on AXIS OS 11.11: the build used a GLib function that AXIS OS 11
   does not have, so the app stopped at start with "undefined symbol".
-
-## 0.1.10 - 2026-11-29
-
 - Settings can no longer hold a line break, whoever set it (settings page,
   API or `param.cgi`): the app removes it within 30 s. AXIS OS cannot read a
   line break back from a setting, so the next install or upgrade failed,
