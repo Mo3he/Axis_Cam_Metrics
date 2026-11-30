@@ -84,16 +84,25 @@ design, so charting it would be noise.
 
 | Package | AXIS OS | Architecture | Status |
 |---|---|---|---|
-| ACAP 4 | 12.10.68 - 13 | aarch64 | Supported |
-| ACAP 4 | 12.10.68 - 13 | armv7hf | Built, not yet tested on hardware |
-
-The minimum is set by the SDK the packages are built with, which is what the
-device enforces at install time.
+| ACAP 4 | 11.11 - 13 | aarch64 | Supported |
+| ACAP 4 | 11.11 - 13 | armv7hf | Supported |
 
 The app runs as the unprivileged `sdk` user. It does not require root access.
 Device model, serial and firmware are read from the parameter store rather than
 `param.cgi`, so identity also works on OS 13 recorders where `param.cgi` is
 absent.
+
+### Tested on
+
+Device tests of v0.1.10 (2026-11-30) on real cameras, by the
+[device-test harness](https://github.com/Mo3he/axis-acap-standards/blob/main/STANDARD.md):
+
+| Device | AXIS OS | Architecture | Result |
+|---|---|---|---|
+| AXIS P7304 Video Encoder | 11.11.238 | armv7hf | passed |
+| AXIS P3288-LV Dome Camera | 12.11.77 | aarch64 | passed |
+| AXIS D6310 Air Quality Sensor | 13.0.114 | aarch64 | passed |
+| AXIS M3098-LV Dome Camera | 13.0.114 | aarch64 | passed |
 
 ## Installation
 
