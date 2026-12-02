@@ -8,6 +8,9 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
   workflow_dispatch:
     inputs:
       version:
@@ -23,7 +26,8 @@ permissions:
 
 concurrency:
   group: acap-release-${{ github.ref }}
-  cancel-in-progress: false
+  # Pull request runs never release, so a newer push supersedes them.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
