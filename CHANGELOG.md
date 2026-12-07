@@ -4,6 +4,14 @@
 
 - Declared minimum AXIS OS (`compatibleOsVersions`) lowered from 12.10.68 to 11.11, the oldest AXIS OS the app is device-tested on. AXIS OS before 12.10 ignores the field; on 10.x the settings page cannot reach the app (reverse proxies need 11.8 or later).
 - Update Eclipse Paho MQTT C to 1.3.16.
+- **Unmounting or formatting the SD card while the app runs:** the app kept
+  its history files open on the card, so AXIS OS could not unmount it: the
+  unmount or format failed with "Failed to unmount SD_DISK" and the camera's
+  storage stopped answering (recordings and the Storage page too) until a
+  reboot. The app now gets its storage from AXIS OS (axstorage) and closes its
+  history there when told the card is going away; it uses the card again once
+  it is back. History moves from `Metrics` at the root of the card to the app's
+  own folder (`areas/SD_DISK/Metrics`) the first time the new version starts.
 
 ## 0.1.10 - 2026-11-29
 

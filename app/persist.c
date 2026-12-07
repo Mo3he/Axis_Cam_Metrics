@@ -4,7 +4,8 @@
  * HEADER_FLUSH_EVERY appends, so an unclean shutdown loses the last few samples.
  *
  * Never written to flash (~144 MB free on a recorder, and wear belongs on
- * removable storage); without a card or disk, history stays in memory.
+ * removable storage); without a card or share, history stays in memory. The
+ * folder comes from axstorage (storage.c).
  */
 
 #include "persist.h"
@@ -15,14 +16,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/statvfs.h>
 #include <syslog.h>
 #include <unistd.h>
 
 #define PERSIST_MAGIC       "AXMETRIC"
 #define PERSIST_VERSION     1u
 #define HEADER_BYTES        4096u
-#define APP_SUBDIR          "Metrics"
 #define HEADER_FLUSH_EVERY  60u
 
 typedef struct {
@@ -52,67 +51,6 @@ struct Persist {
      * and writing them would destroy the saved index. */
     gboolean owns_file;
 };
-
-/* ------------------------------------------------------- storage discovery */
-
-typedef struct {
-    char mountpoint[256];
-    guint64 total;
-    gboolean preferred;
-} Candidate;
-
-static gboolean fstype_is_volatile(const char *fstype) {
-    return strcmp(fstype, "tmpfs") == 0 || strcmp(fstype, "ramfs") == 0 ||
-           strcmp(fstype, "devtmpfs") == 0 || strcmp(fstype, "vcrfs") == 0;
-}
-
-/* Each area is mounted several times with the same subtree; prefer the
- * documented "areas/<AREA>/root" on ties rather than /proc/mounts order. */
-static gboolean is_area_root(const char *mountpoint) {
-    return g_str_has_prefix(mountpoint, "/var/spool/storage/areas/") &&
-           g_str_has_suffix(mountpoint, "/root");
-}
-
-/* Picks the largest real filesystem that looks like edge storage. */
-static gboolean find_storage(char *out, gsize out_len) {
-    FILE *f = fopen("/proc/mounts", "re");
-    if (!f)
-        return FALSE;
-
-    Candidate best = {{0}, 0, FALSE};
-    char device[128], mountpoint[256], fstype[32], options[256];
-
-    while (fscanf(f, "%127s %255s %31s %255s %*d %*d\n", device, mountpoint, fstype, options) == 4) {
-        if (fstype_is_volatile(fstype))
-            continue;
-        if (g_str_has_prefix(options, "ro,") || strcmp(options, "ro") == 0)
-            continue;
-        if (g_str_has_prefix(mountpoint, "/var/volatile"))
-            continue;
-        if (!g_str_has_prefix(mountpoint, "/var/spool/storage/"))
-            continue;
-
-        struct statvfs st;
-        if (statvfs(mountpoint, &st) != 0 || st.f_blocks == 0)
-            continue;
-
-        guint64 total = (guint64)st.f_blocks * st.f_frsize;
-        gboolean preferred = is_area_root(mountpoint);
-        gboolean better = total > best.total ||
-                          (total == best.total && preferred && !best.preferred);
-        if (better) {
-            best.total = total;
-            best.preferred = preferred;
-            g_strlcpy(best.mountpoint, mountpoint, sizeof(best.mountpoint));
-        }
-    }
-    fclose(f);
-
-    if (best.total == 0)
-        return FALSE;
-    g_strlcpy(out, best.mountpoint, out_len);
-    return TRUE;
-}
 
 /* ------------------------------------------------------------ file layout */
 
@@ -173,42 +111,36 @@ static gboolean move_aside(const char *path) {
     return ok;
 }
 
-/* AXIS OS gives each app a fresh uid on install and may hand an old one to
- * another app, so history left by an earlier install can belong to somebody
- * else. Same-directory renames only need write access to the storage root,
- * which the storage group has. */
-static gboolean ensure_own_directory(const char *directory) {
-    struct stat st;
-    if (stat(directory, &st) == 0 && st.st_uid != geteuid() &&
-        access(directory, R_OK | W_OK | X_OK) != 0) {
-        if (!move_aside(directory))
-            return FALSE;
-    }
-    if (g_mkdir_with_parents(directory, 0750) != 0) {
-        syslog(LOG_WARNING, "cannot create %s: %s, history stays in memory", directory, g_strerror(errno));
-        return FALSE;
-    }
-    return TRUE;
+/* Copies src to dst, for a move across filesystems. */
+static gboolean copy_file(const char *src, const char *dst) {
+    gchar *data = NULL;
+    gsize length = 0;
+    GError *error = NULL;
+    gboolean ok = g_file_get_contents(src, &data, &length, &error) &&
+                  g_file_set_contents(dst, data, (gssize)length, &error);
+    if (!ok)
+        syslog(LOG_WARNING, "cannot move %s to %s: %s", src, dst, error ? error->message : "unknown error");
+    g_clear_error(&error);
+    g_free(data);
+    return ok;
 }
 
-Persist *persist_open(const MetricRegistry *registry, const StoreTier *tier, const char *filename) {
-    static gboolean absence_logged;
-
-    char base[256];
-    if (!find_storage(base, sizeof(base))) {
-        /* Storage is retried on a timer, so this must not repeat every go. */
-        if (!absence_logged) {
-            syslog(LOG_INFO, "no SD card or disk mounted yet, history stays in memory for now");
-            absence_logged = TRUE;
+void persist_adopt(const char *legacy_directory, const char *directory, const char *filename) {
+    gchar *from = g_build_filename(legacy_directory, filename, NULL);
+    gchar *to = g_build_filename(directory, filename, NULL);
+    if (g_file_test(from, G_FILE_TEST_IS_REGULAR) && !g_file_test(to, G_FILE_TEST_EXISTS)) {
+        gboolean moved = rename(from, to) == 0 || (errno == EXDEV && copy_file(from, to));
+        if (moved) {
+            unlink(from);
+            syslog(LOG_INFO, "moved history %s to %s", from, to);
+        } else {
+            syslog(LOG_WARNING, "cannot move history %s to %s: %s", from, to, g_strerror(errno));
         }
-        return NULL;
+        /* Only succeeds once the folder is empty, after the last tier. */
+        rmdir(legacy_directory);
     }
-
-    char directory[512];
-    g_snprintf(directory, sizeof(directory), "%s/%s", base, APP_SUBDIR);
-    if (!ensure_own_directory(directory))
-        return NULL;
-    return persist_open_in(registry, tier, directory, filename);
+    g_free(from);
+    g_free(to);
 }
 
 Persist *persist_open_in(const MetricRegistry *registry, const StoreTier *tier, const char *directory,

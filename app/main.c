@@ -25,6 +25,7 @@
 #include "mqtt.h"
 #include "param_lines.h"
 #include "persist.h"
+#include "storage.h"
 #include "procs.h"
 #include "selection.h"
 #include "store.h"
@@ -162,6 +163,21 @@ static const char *PERSIST_FILES[STORE_TIERS] = {"history-fine.bin", "history-me
 
 static guint persist_retry_timer;
 
+/* Opens a tier's file in the app's folder on the storage axstorage set up.
+ * Earlier versions kept it in "Metrics" at the storage's root, so a file there
+ * is moved over first. */
+static Persist *open_tier(guint i) {
+    const char *directory = storage_dir();
+    if (!directory)
+        return NULL;
+    gchar *area = g_path_get_dirname(directory);
+    gchar *legacy = g_build_filename(area, "root", APP_NAME, NULL);
+    persist_adopt(legacy, directory, PERSIST_FILES[i]);
+    g_free(legacy);
+    g_free(area);
+    return persist_open_in(&registry, &store->tiers[i], directory, PERSIST_FILES[i]);
+}
+
 static void rebuild_for_new_storage(void);
 
 static void close_persistence(void) {
@@ -177,8 +193,10 @@ static void close_persistence(void) {
 
 static gboolean try_open_persistence(gpointer user_data) {
     (void)user_data;
-    if (persists[STORE_TIERS - 1])
+    if (persists[STORE_TIERS - 1]) {
+        persist_retry_timer = 0;
         return G_SOURCE_REMOVE;
+    }
 
     /* Checked first: a new disk also needs a rebuild, and opening the history
      * only to close it again would rewrite its header. */
@@ -189,7 +207,7 @@ static gboolean try_open_persistence(gpointer user_data) {
     }
 
     for (guint i = 0; i < STORE_TIERS; i++) {
-        persists[i] = persist_open(&registry, &store->tiers[i], PERSIST_FILES[i]);
+        persists[i] = open_tier(i);
         if (!persists[i]) {
             close_persistence();
             return G_SOURCE_CONTINUE;
@@ -237,6 +255,19 @@ static void rebuild_for_new_storage(void) {
         persist_retry_timer = g_timeout_add_seconds(PERSIST_RETRY_S, try_open_persistence, NULL);
 
     syslog(LOG_INFO, "now tracking %u metrics", registry.count);
+}
+
+/* The storage in use is going away (its files must be closed now), or one was
+ * set up. */
+static void on_storage_changed(gpointer user_data) {
+    (void)user_data;
+    close_persistence();
+    if (persist_retry_timer) {
+        g_source_remove(persist_retry_timer);
+        persist_retry_timer = 0;
+    }
+    if (try_open_persistence(NULL) == G_SOURCE_CONTINUE)
+        persist_retry_timer = g_timeout_add_seconds(PERSIST_RETRY_S, try_open_persistence, NULL);
 }
 
 static gboolean on_sample_tick(gpointer user_data) {
@@ -319,7 +350,7 @@ static void reopen_fine_persistence(void) {
 
     store_set_tier_callback(store, 0, NULL, NULL);
     persist_close(persists[0]);
-    persists[0] = persist_open(&registry, &store->tiers[0], PERSIST_FILES[0]);
+    persists[0] = open_tier(0);
     if (!persists[0])
         return;
 
@@ -820,7 +851,8 @@ int main(void) {
     apply_influx_settings();
 
     /* Every tier is persisted, so the short windows survive a restart too. */
-    if (try_open_persistence(NULL) == G_SOURCE_CONTINUE)
+    storage_start(on_storage_changed, NULL);
+    if (try_open_persistence(NULL) == G_SOURCE_CONTINUE && !persist_retry_timer)
         persist_retry_timer = g_timeout_add_seconds(PERSIST_RETRY_S, try_open_persistence, NULL);
 
     on_sample_tick(NULL); /* Seed the counters so the first tick yields real rates. */
@@ -842,6 +874,7 @@ int main(void) {
     procs_free(procs);
     selection_free(api.selection);
     close_persistence();
+    storage_stop();
     store_free(store);
     collector_free(collector);
     metrics_registry_clear(&registry);

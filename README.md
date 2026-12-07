@@ -294,19 +294,26 @@ It is deliberately never written to flash. A recorder has around 144 MB free on
 card or disk, history stays in memory, `meta` reports `persisted: false`, and the
 dashboard shows a banner on the long ranges.
 
-Storage is often not mounted yet when an ACAP starts at boot, so the app keeps
-looking for it every 30 seconds. If a filesystem appears after startup, the
-metric set is rediscovered as well, which is what gives a recorder's disk its
-usage metrics and its own storage alert rule.
+The app gets its storage from AXIS OS (the axstorage API): its own folder,
+`areas/<disk>/Metrics`, on the largest SD card or network share that is
+writable. Storage is often not mounted yet when an ACAP starts at boot; the app
+starts using it as soon as AXIS OS reports it ready. Before AXIS OS unmounts or
+formats it (from the web interface, or when the card is removed) it tells the
+app, which closes its history there and lets go, so the unmount goes ahead;
+history then stays in memory until the storage is back. If a filesystem appears
+after startup, the metric set is rediscovered as well, which is what gives a
+recorder's disk its usage metrics and its own storage alert rule.
 
 Samples are remapped by metric id when loaded, so adding an interface or
 inserting an SD card does not invalidate the saved history.
 
+Versions before 0.1.11 kept history in `Metrics` at the root of the card. The
+app moves those files into its folder the first time it starts.
+
 AXIS OS gives an app a new user each time it is installed and can reuse an old
-one for a different app, so a `Metrics` folder left on the card by an earlier
-install may belong to another app and be unreadable. The app then renames it
-to `Metrics.stale-<time>` and starts a new history, rather than staying in
-memory only. The old folder can be deleted.
+one for a different app, so a history file left by an earlier install may be
+unreadable. The app then renames it to `<file>.stale-<time>` and starts a new
+history, rather than staying in memory only. The old file can be deleted.
 
 ## Choosing metrics
 

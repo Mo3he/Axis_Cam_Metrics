@@ -363,6 +363,55 @@ static void test_series_query_excludes_older_samples_out_of_order(void) {
     metrics_registry_clear(&registry);
 }
 
+/* History from before axstorage is moved into the app's folder once, and
+ * never over a file the folder already has. */
+static void test_adopt_moves_legacy_history_once(void) {
+    printf("adopt moves history from the old folder once\n");
+
+    char root[] = "/tmp/metrics-adopt-XXXXXX";
+    CHECK(mkdtemp(root) != NULL, "temporary directory");
+    gchar *legacy = g_build_filename(root, "root", "Metrics", NULL);
+    gchar *app = g_build_filename(root, "Metrics", NULL);
+    g_mkdir_with_parents(legacy, 0700);
+    g_mkdir_with_parents(app, 0700);
+
+    gchar *old_coarse = g_build_filename(legacy, "history.bin", NULL);
+    gchar *old_fine = g_build_filename(legacy, "history-fine.bin", NULL);
+    gchar *new_coarse = g_build_filename(app, "history.bin", NULL);
+    gchar *new_fine = g_build_filename(app, "history-fine.bin", NULL);
+    g_file_set_contents(old_coarse, "old", -1, NULL);
+    g_file_set_contents(old_fine, "old", -1, NULL);
+    g_file_set_contents(new_fine, "new", -1, NULL);
+
+    persist_adopt(legacy, app, "history.bin");
+    persist_adopt(legacy, app, "history-fine.bin");
+
+    gchar *data = NULL;
+    CHECK(g_file_get_contents(new_coarse, &data, NULL, NULL) && strcmp(data, "old") == 0,
+          "the old file moved over");
+    CHECK(!g_file_test(old_coarse, G_FILE_TEST_EXISTS), "and left the old folder");
+    g_free(data);
+    CHECK(g_file_get_contents(new_fine, &data, NULL, NULL) && strcmp(data, "new") == 0,
+          "an existing file is kept");
+    g_free(data);
+
+    unlink(new_coarse);
+    unlink(new_fine);
+    unlink(old_fine);
+    rmdir(legacy);
+    rmdir(app);
+    gchar *legacy_parent = g_path_get_dirname(legacy);
+    rmdir(legacy_parent);
+    rmdir(root);
+    g_free(legacy_parent);
+    g_free(old_coarse);
+    g_free(old_fine);
+    g_free(new_coarse);
+    g_free(new_fine);
+    g_free(legacy);
+    g_free(app);
+}
+
 int main(void) {
     test_downsampling();
     test_window_selection();
@@ -371,6 +420,7 @@ int main(void) {
     test_restore_full_ring_with_stale_header();
     test_restore_after_metric_set_shrinks();
     test_series_query_excludes_older_samples_out_of_order();
+    test_adopt_moves_legacy_history_once();
 
     printf("\n%s\n", failures ? "FAILED" : "all tests passed");
     return failures ? 1 : 0;

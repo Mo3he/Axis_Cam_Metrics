@@ -6,10 +6,11 @@
 
 typedef struct Persist Persist;
 
-/* Opens one tier's history file on SD card or disk. Returns NULL when there is
- * no such storage, in which case history stays memory-only. */
-Persist *persist_open(const MetricRegistry *registry, const StoreTier *tier, const char *filename);
-/* Opens one tier's history file in a given directory (persist_open picks it). */
+/* Moves a tier's file from the folder used before axstorage, once, unless the
+ * new folder already has one. */
+void persist_adopt(const char *legacy_directory, const char *directory, const char *filename);
+/* Opens one tier's history file in a given directory. Returns NULL on failure,
+ * in which case history stays memory-only. */
 Persist *persist_open_in(const MetricRegistry *registry, const StoreTier *tier, const char *directory,
                          const char *filename);
 void persist_close(Persist *persist);
