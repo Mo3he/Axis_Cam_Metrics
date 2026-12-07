@@ -6,8 +6,8 @@
 
 typedef struct Persist Persist;
 
-/* Moves a tier's file from the folder used before axstorage, once, unless the
- * new folder already has one. */
+/* Moves a tier's file from the folder used before axstorage, unless the new
+ * folder has a newer one (an older version ran in between, for instance). */
 void persist_adopt(const char *legacy_directory, const char *directory, const char *filename);
 /* Opens one tier's history file in a given directory. Returns NULL on failure,
  * in which case history stays memory-only. */

@@ -179,6 +179,7 @@ static Persist *open_tier(guint i) {
 }
 
 static void rebuild_for_new_storage(void);
+static void start_sampling(void);
 
 static void close_persistence(void) {
     for (guint i = 0; i < STORE_TIERS; i++) {
@@ -268,6 +269,7 @@ static void on_storage_changed(gpointer user_data) {
     }
     if (try_open_persistence(NULL) == G_SOURCE_CONTINUE)
         persist_retry_timer = g_timeout_add_seconds(PERSIST_RETRY_S, try_open_persistence, NULL);
+    start_sampling();
 }
 
 static gboolean on_sample_tick(gpointer user_data) {
@@ -358,7 +360,15 @@ static void reopen_fine_persistence(void) {
     store_set_tier_callback(store, 0, on_tier_sample, GUINT_TO_POINTER(0));
 }
 
+/* Saved history only loads into an empty tier, so sampling waits until the
+ * storage AXIS OS is setting up is ready (or STORAGE_WAIT_S has passed). */
+#define STORAGE_WAIT_S 10
+static gboolean sampling_started;
+static guint storage_wait_timer;
+
 static void restart_sampler(void) {
+    if (!sampling_started)
+        return;
     guint interval = (guint)g_ascii_strtoull(parameter_value("SampleInterval"), NULL, 10);
     interval = CLAMP(interval, 1, 10);
     if (interval == sample_interval_s && sample_timer)
@@ -373,6 +383,26 @@ static void restart_sampler(void) {
         g_source_remove(sample_timer);
     sample_timer = g_timeout_add_seconds(sample_interval_s, on_sample_tick, NULL);
     syslog(LOG_INFO, "sampling every %u s", sample_interval_s);
+}
+
+static void start_sampling(void) {
+    if (sampling_started)
+        return;
+    sampling_started = TRUE;
+    if (storage_wait_timer) {
+        g_source_remove(storage_wait_timer);
+        storage_wait_timer = 0;
+    }
+    restart_sampler();
+    on_sample_tick(NULL); /* Seed the counters so the first tick yields real rates. */
+}
+
+static gboolean on_storage_wait_timeout(gpointer user_data) {
+    (void)user_data;
+    storage_wait_timer = 0;
+    syslog(LOG_WARNING, "storage not ready after %u s, sampling without saved history", STORAGE_WAIT_S);
+    start_sampling();
+    return G_SOURCE_REMOVE;
 }
 
 static void on_parameter_changed(const gchar *name, const gchar *value, gpointer user_data) {
@@ -846,7 +876,6 @@ int main(void) {
 
     start_http_server(SETTINGS_HTTP_PORT, FALSE);
     start_http_server(VIEWER_HTTP_PORT, TRUE);
-    restart_sampler();
     apply_mqtt_settings();
     apply_influx_settings();
 
@@ -854,8 +883,10 @@ int main(void) {
     storage_start(on_storage_changed, NULL);
     if (try_open_persistence(NULL) == G_SOURCE_CONTINUE && !persist_retry_timer)
         persist_retry_timer = g_timeout_add_seconds(PERSIST_RETRY_S, try_open_persistence, NULL);
-
-    on_sample_tick(NULL); /* Seed the counters so the first tick yields real rates. */
+    if (storage_pending())
+        storage_wait_timer = g_timeout_add_seconds(STORAGE_WAIT_S, on_storage_wait_timeout, NULL);
+    else
+        start_sampling();
 
     g_main_loop_run(main_loop);
 
@@ -863,6 +894,8 @@ int main(void) {
         sse_drop(sse_clients->data);
     if (sample_timer)
         g_source_remove(sample_timer);
+    if (storage_wait_timer)
+        g_source_remove(storage_wait_timer);
     if (persist_retry_timer)
         g_source_remove(persist_retry_timer);
     for (gsize i = 0; i < G_N_ELEMENTS(parameters); i++)

@@ -128,7 +128,10 @@ static gboolean copy_file(const char *src, const char *dst) {
 void persist_adopt(const char *legacy_directory, const char *directory, const char *filename) {
     gchar *from = g_build_filename(legacy_directory, filename, NULL);
     gchar *to = g_build_filename(directory, filename, NULL);
-    if (g_file_test(from, G_FILE_TEST_IS_REGULAR) && !g_file_test(to, G_FILE_TEST_EXISTS)) {
+    struct stat old_file, new_file;
+    gboolean newer = stat(from, &old_file) == 0 && S_ISREG(old_file.st_mode) &&
+                     (stat(to, &new_file) != 0 || old_file.st_mtime > new_file.st_mtime);
+    if (newer) {
         gboolean moved = rename(from, to) == 0 || (errno == EXDEV && copy_file(from, to));
         if (moved) {
             unlink(from);

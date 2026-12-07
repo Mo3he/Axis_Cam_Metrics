@@ -191,6 +191,15 @@ void storage_start(StorageChanged changed, gpointer user_data) {
         syslog(LOG_INFO, "no SD card or network share, history stays in memory");
 }
 
+gboolean storage_pending(void) {
+    for (GList *l = disks; l; l = l->next) {
+        const Disk *disk = l->data;
+        if (disk->setting_up)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 const char *storage_dir(void) {
     return current_dir;
 }

@@ -12,7 +12,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <fcntl.h>
+#include <time.h>
 #include <unistd.h>
+#include <utime.h>
 
 static int failures;
 
@@ -363,10 +365,15 @@ static void test_series_query_excludes_older_samples_out_of_order(void) {
     metrics_registry_clear(&registry);
 }
 
-/* History from before axstorage is moved into the app's folder once, and
- * never over a file the folder already has. */
+static void set_mtime(const char *path, time_t when) {
+    struct utimbuf times = {when, when};
+    utime(path, &times);
+}
+
+/* History from before axstorage is moved into the app's folder, unless the
+ * folder already has a newer file. */
 static void test_adopt_moves_legacy_history_once(void) {
-    printf("adopt moves history from the old folder once\n");
+    printf("adopt moves history from the old folder unless the new one is newer\n");
 
     char root[] = "/tmp/metrics-adopt-XXXXXX";
     CHECK(mkdtemp(root) != NULL, "temporary directory");
@@ -382,9 +389,17 @@ static void test_adopt_moves_legacy_history_once(void) {
     g_file_set_contents(old_coarse, "old", -1, NULL);
     g_file_set_contents(old_fine, "old", -1, NULL);
     g_file_set_contents(new_fine, "new", -1, NULL);
+    gchar *old_medium = g_build_filename(legacy, "history-medium.bin", NULL);
+    gchar *new_medium = g_build_filename(app, "history-medium.bin", NULL);
+    g_file_set_contents(old_medium, "newer", -1, NULL);
+    g_file_set_contents(new_medium, "older", -1, NULL);
+    time_t now = time(NULL);
+    set_mtime(old_fine, now - 100);
+    set_mtime(new_medium, now - 100);
 
     persist_adopt(legacy, app, "history.bin");
     persist_adopt(legacy, app, "history-fine.bin");
+    persist_adopt(legacy, app, "history-medium.bin");
 
     gchar *data = NULL;
     CHECK(g_file_get_contents(new_coarse, &data, NULL, NULL) && strcmp(data, "old") == 0,
@@ -392,12 +407,17 @@ static void test_adopt_moves_legacy_history_once(void) {
     CHECK(!g_file_test(old_coarse, G_FILE_TEST_EXISTS), "and left the old folder");
     g_free(data);
     CHECK(g_file_get_contents(new_fine, &data, NULL, NULL) && strcmp(data, "new") == 0,
-          "an existing file is kept");
+          "a newer file in the new folder is kept");
+    g_free(data);
+    CHECK(g_file_get_contents(new_medium, &data, NULL, NULL) && strcmp(data, "newer") == 0,
+          "an older file in the new folder is replaced");
     g_free(data);
 
     unlink(new_coarse);
     unlink(new_fine);
     unlink(old_fine);
+    unlink(new_medium);
+    unlink(old_medium);
     rmdir(legacy);
     rmdir(app);
     gchar *legacy_parent = g_path_get_dirname(legacy);
@@ -408,6 +428,8 @@ static void test_adopt_moves_legacy_history_once(void) {
     g_free(old_fine);
     g_free(new_coarse);
     g_free(new_fine);
+    g_free(old_medium);
+    g_free(new_medium);
     g_free(legacy);
     g_free(app);
 }
