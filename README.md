@@ -295,20 +295,25 @@ card or disk, history stays in memory, `meta` reports `persisted: false`, and th
 dashboard shows a banner on the long ranges.
 
 The app gets its storage from AXIS OS (the axstorage API): its own folder,
-`areas/<disk>/Metrics`, on the largest SD card or network share that is
-writable. Storage is often not mounted yet when an ACAP starts at boot; the app
-starts using it as soon as AXIS OS reports it ready. Before AXIS OS unmounts or
-formats it (from the web interface, or when the card is removed) it tells the
-app, which closes its history there and lets go, so the unmount goes ahead;
-history then stays in memory until the storage is back. If a filesystem appears
+`areas/<disk>/Metrics`, on the largest writable storage: an SD card, a
+network share, or a recorder's internal disk (`HDD_DISK` on an AXIS S3008). At
+start it waits up to 10 seconds for AXIS OS to set up every storage, so history
+opens on the largest one, and keeps using that one while it is there. Storage
+is often not mounted yet when an ACAP starts at boot; the app starts using it
+as soon as AXIS OS reports it ready, and looks for newly added storage every
+30 seconds. Before AXIS OS unmounts or formats it (from the web interface, or
+when the card is removed) it tells the app, which closes its history there and
+lets go, so the unmount goes ahead; history then stays in memory until the
+storage is back. On a device whose AXIS OS lists no storage at all, the app
+falls back to the largest writable disk under `/var/spool/storage`. If a filesystem appears
 after startup, the metric set is rediscovered as well, which is what gives a
 recorder's disk its usage metrics and its own storage alert rule.
 
 Samples are remapped by metric id when loaded, so adding an interface or
 inserting an SD card does not invalidate the saved history.
 
-Versions before 0.1.11 kept history in `Metrics` at the root of the card. The
-app moves those files into its folder the first time it starts.
+Versions before 0.1.11 kept history in `Metrics` at the root of the card or
+disk. The app moves those files into its folder the first time it starts.
 
 AXIS OS gives an app a new user each time it is installed and can reuse an old
 one for a different app, so a history file left by an earlier install may be

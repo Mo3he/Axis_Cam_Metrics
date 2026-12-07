@@ -9,9 +9,13 @@
 typedef void (*StorageChanged)(gpointer user_data);
 
 void storage_start(StorageChanged changed, gpointer user_data);
-/* TRUE while AXIS OS is still setting up a storage. */
+/* TRUE at startup until every listed storage has finished its setup. */
 gboolean storage_pending(void);
-/* The app's folder on the largest set-up storage, or NULL when there is none. */
+/* Stop waiting for the setups still running (startup timeout). */
+void storage_settle(void);
+/* The app's folder on the storage in use (the largest set up at startup),
+ * or NULL when there is none. When AXIS OS lists no storage at all, a folder
+ * on the largest disk found directly. */
 const char *storage_dir(void);
 /* Releases every storage. Close the history files first. */
 void storage_stop(void);

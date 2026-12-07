@@ -400,8 +400,9 @@ static void start_sampling(void) {
 static gboolean on_storage_wait_timeout(gpointer user_data) {
     (void)user_data;
     storage_wait_timer = 0;
-    syslog(LOG_WARNING, "storage not ready after %u s, sampling without saved history", STORAGE_WAIT_S);
-    start_sampling();
+    syslog(LOG_WARNING, "storage not ready after %u s, starting with what is ready", STORAGE_WAIT_S);
+    storage_settle();
+    on_storage_changed(NULL);
     return G_SOURCE_REMOVE;
 }
 
@@ -853,6 +854,9 @@ int main(void) {
 
     guint interval = (guint)g_ascii_strtoull(parameter_value("SampleInterval"), NULL, 10);
     store = store_new(&registry, CLAMP(interval, 1, 10));
+    /* Set before sampling starts: a storage rebuild during the startup wait
+     * creates the store with it. */
+    sample_interval_s = CLAMP(interval, 1, 10);
 
     api.registry = &registry;
     api.store = store;

@@ -11,8 +11,10 @@
   storage stopped answering (recordings and the Storage page too) until a
   reboot. The app now gets its storage from AXIS OS (axstorage) and closes its
   history there when told the card is going away; it uses the card again once
-  it is back. History moves from `Metrics` at the root of the card to the app's
-  own folder (`areas/SD_DISK/Metrics`) the first time the new version starts.
+  it is back. The same applies to a network share and to a recorder's internal
+  disk. History moves from `Metrics` at the root of the card or disk to the
+  app's own folder (for example `areas/SD_DISK/Metrics` or
+  `areas/HDD_DISK/Metrics`) the first time the new version starts.
 
 ## 0.1.10 - 2026-11-29
 
