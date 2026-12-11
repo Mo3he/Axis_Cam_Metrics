@@ -19,7 +19,7 @@ elif command -v brew >/dev/null 2>&1 && [ -d "$(brew --prefix glib)" ]; then
 	GLIB_CFLAGS="-I$GLIB/include/glib-2.0 -I$GLIB/lib/glib-2.0/include"
 	GLIB_LIBS="-L$GLIB/lib -lglib-2.0"
 else
-	echo "glib development files not found; install pkg-config and glib" >&2
+	echo 'glib development files not found; install pkg-config and glib' >&2
 	exit 1
 fi
 

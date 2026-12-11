@@ -12,7 +12,7 @@ ARG SDK=acap-native-sdk
 # renovate: datasource=github-releases depName=eclipse-paho/paho.mqtt.c extractVersion=^v(?<version>.+)$
 ARG PAHO_VERSION=1.3.16
 
-FROM ${SDK_REPO}/${SDK}:${SDK_VERSION}-${ARCH}-ubuntu${UBUNTU_VERSION} AS package
+FROM $SDK_REPO/$SDK:$SDK_VERSION-$ARCH-ubuntu$UBUNTU_VERSION AS package
 ARG ARCH
 ARG PAHO_VERSION
 
@@ -24,7 +24,7 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 RUN curl -sSL -o /tmp/paho.tar.gz \
-    "https://github.com/eclipse-paho/paho.mqtt.c/archive/refs/tags/v${PAHO_VERSION}.tar.gz" && \
+    "https://github.com/eclipse-paho/paho.mqtt.c/archive/refs/tags/v$PAHO_VERSION.tar.gz" && \
     tar xzf /tmp/paho.tar.gz -C /tmp && \
     rm /tmp/paho.tar.gz
 
@@ -32,14 +32,14 @@ WORKDIR /tmp/paho.mqtt.c-${PAHO_VERSION}
 RUN . /opt/axis/acapsdk/environment-setup* && \
     cmake -S . -B build \
     -DCMAKE_SYSTEM_NAME=Linux \
-    -DCMAKE_FIND_ROOT_PATH="${SDKTARGETSYSROOT}" \
+    -DCMAKE_FIND_ROOT_PATH="$SDKTARGETSYSROOT" \
     -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
     -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
     -DPAHO_BUILD_STATIC=TRUE -DPAHO_BUILD_SHARED=FALSE \
     -DPAHO_WITH_SSL=TRUE -DPAHO_ENABLE_TESTING=FALSE \
     -DPAHO_BUILD_SAMPLES=FALSE -DPAHO_HIGH_PERFORMANCE=TRUE && \
     cmake --build build -j"$(nproc)" && \
-    cmake --install build --prefix "${SDKTARGETSYSROOT}/usr"
+    cmake --install build --prefix "$SDKTARGETSYSROOT/usr"
 
 COPY app /opt/app/
 COPY LICENSE /opt/app/LICENSE
@@ -47,7 +47,7 @@ WORKDIR /opt/app
 # Paho is linked statically and uPlot is in the web page, so their notices
 # ship in the package's LICENSE.
 RUN rule='==============================================================================' && \
-    paho="/tmp/paho.mqtt.c-${PAHO_VERSION}" && \
+    paho="/tmp/paho.mqtt.c-$PAHO_VERSION" && \
     { printf 'THIRD-PARTY SOFTWARE IN THE METRICS ACAP\n\n'; \
       printf 'Apart from the app code (BSD 3-Clause, see LICENSE), the app binary\n'; \
       printf 'contains Eclipse Paho MQTT C %s, used under the Eclipse Distribution\n' "$PAHO_VERSION"; \
@@ -58,7 +58,7 @@ RUN rule='======================================================================
       done; \
       printf '\n%s\nuPlot (html/vendor/)\n%s\n\n' "$rule" "$rule"; \
       cat html/vendor/LICENSE; } > THIRD_PARTY_LICENSES.txt && \
-    sed -i "s/\"BUILDARCH\"/\"${ARCH}\"/" manifest.json && \
+    sed -i "s/\"BUILDARCH\"/\"$ARCH\"/" manifest.json && \
     find . -name .DS_Store -delete && \
     # The camera shows only the package's LICENSE, so the third-party
     # licenses go into it, after the app's own license.
