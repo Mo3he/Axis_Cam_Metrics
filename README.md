@@ -111,7 +111,7 @@ Settings are stored in the device's parameter store and are available from
 
 | Parameter | Default | Description |
 |---|---|---|
-| `SampleInterval` | `1` | Seconds between samples, 1 to 10. A slower interval buys a longer fine-grained window rather than less memory. Takes effect immediately; the 30 minute window refills at the new rate. |
+| `SampleInterval` | `1` | Seconds between samples, 1 to 10. A slower interval up to 6 s keeps the 30 minute window with fewer samples and less memory. Above 6 s the window grows, because at least 300 samples are kept. Takes effect immediately; the window refills at the new rate. |
 | `MqttEnabled` | `no` | Publish metrics to an MQTT broker. |
 | `MqttHost` | empty | Broker hostname or address. |
 | `MqttPort` | `1883` | Broker port. Defaults to 8883 when TLS is on and the port is unset. |
@@ -266,13 +266,16 @@ cannot change any setting. Revoke it by deleting the account.
 ## History and persistence
 
 Every tier is written to its own fixed-size circular file on the SD card or
-disk, so all ranges from 5 minutes to 30 days survive a restart or reboot.
+disk, so all ranges up to 30 days survive a restart or reboot.
 
 | File | Interval | Span |
 |---|---|---|
 | `history-fine.bin` | sample interval, 1s by default | 30 minutes |
 | `history-medium.bin` | 15s | 12 hours |
 | `history.bin` | 5 minutes | 30 days |
+
+On a device with little RAM, the history is capped at 1.5% of RAM and the
+spans shrink to fit. The 30 day tier can drop to 2 days.
 
 The index in each file header is flushed periodically rather than on every
 sample, because rewriting a 4 KB header once a second would cost far more wear
@@ -426,14 +429,6 @@ The smoke test asks for every metric in one series request and checks the array
 lengths line up, which is what catches truncation and encoding faults in the
 request path. It reads the password from the environment so it never lands in
 shell history.
-
-### CI
-
-Every push builds both architectures and runs the unit tests. Releases are cut
-with a `workflow_dispatch` on `build.yml`, which produces a **draft** release
-with the packages attached. The packages are then signed by Axis and the draft
-is published with the signed EAPs in place of the unsigned ones, which is why
-the release assets are named `signed_*.eap`.
 
 ## Links
 
