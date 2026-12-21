@@ -10,7 +10,7 @@ ARG SDK_REPO=axisecp
 ARG SDK=acap-native-sdk
 # Keep in sync with THIRD_PARTY_NOTICES.md.
 # renovate: datasource=github-releases depName=eclipse-paho/paho.mqtt.c extractVersion=^v(?<version>.+)$
-ARG PAHO_VERSION=1.3.16
+ARG PAHO_VERSION=1.3.17
 
 FROM $SDK_REPO/$SDK:$SDK_VERSION-$ARCH-ubuntu$UBUNTU_VERSION AS package
 ARG ARCH
