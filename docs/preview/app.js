@@ -802,7 +802,7 @@
       (rule.enabled ? " checked" : "") + ' aria-label="Enabled" /></label>' +
       (rule.builtin
         ? '<span class="rule-locked" title="Built in: it can be retuned or switched off, but not deleted">\u2013</span>'
-        : '<button type="button" class="small" data-remove title="Delete this rule">&times;</button>');
+        : '<button type="button" class="small" data-remove title="Delete this rule" aria-label="Delete this rule">&times;</button>');
 
     var metric = row.querySelector('[data-field="metric"]');
     metric.value = rule.metric;
