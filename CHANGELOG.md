@@ -12,6 +12,11 @@
 - A setting changed through the camera's own API (`param.cgi`) in the moment the
   app starts is now used about 5 seconds later. Before, the app could miss it
   and work with the old value until its next restart.
+- New look for the app's page, like Event Engine and the camera's own pages: a
+  menu on the left, light and dark, and a layout for phones. It opens on the
+  dashboard, and the settings are a page of their own instead of a window. All
+  settings and functions are the same. InfluxDB shows only the login fields of
+  the chosen version.
 
 ## 0.1.11 - 2026-12-07
 

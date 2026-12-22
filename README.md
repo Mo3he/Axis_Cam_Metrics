@@ -341,7 +341,7 @@ missing.
 The dashboard follows the system light or dark preference by default. The theme
 button in the header cycles auto, light and dark, and the choice is stored per
 browser rather than on the device, so it does not change what other operators
-see. It needs no admin rights, unlike the settings dialog.
+see. It needs no admin rights, unlike the Settings page.
 
 ## Top processes
 

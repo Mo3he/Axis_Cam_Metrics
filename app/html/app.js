@@ -26,37 +26,11 @@
 
   /* ---------------------------------------------------------------- theme */
 
-  var THEME_KEY = "metrics.theme";
-
-  function applyTheme(theme) {
-    if (theme === "auto") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.setAttribute("data-theme", theme);
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* private mode */ }
-  }
-
-  function currentTheme() {
-    try { return localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { return "auto"; }
-  }
-
-  var THEME_ORDER = ["auto", "light", "dark"];
-  var THEME_LABELS = { auto: "Auto", light: "Light", dark: "Dark" };
-
-  function showTheme(theme) {
-    applyTheme(theme);
-    document.getElementById("theme-label").textContent = THEME_LABELS[theme];
-    document.getElementById("theme-toggle").title =
-      "Theme: " + THEME_LABELS[theme] + ". Click to change.";
-  }
-
-  /* In the header rather than settings: theme is per browser and must not need
-   * admin rights. */
+  /* page.js sets the theme; the charts take their colors from it. */
   function setupTheme() {
-    showTheme(currentTheme());
-    document.getElementById("theme-toggle").addEventListener("click", function () {
-      var next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme()) + 1) % THEME_ORDER.length];
-      showTheme(next);
+    new MutationObserver(function () {
       if (meta) rebuildCharts();
-    });
+    }).observe(document.documentElement, { attributeFilter: ["data-theme"] });
   }
 
   function cssVar(name) {
@@ -152,9 +126,9 @@
   }
 
   function setStatus(text, cls) {
-    var el = document.getElementById("status");
-    el.textContent = text;
-    el.className = "pill" + (cls ? " " + cls : "");
+    document.getElementById("app-state-text").textContent = text;
+    document.getElementById("app-state").className =
+      "state " + (cls === "live" ? "connected" : cls === "error" ? "disconnected" : "connecting");
   }
 
   /* ------------------------------------------------------- chart building */
@@ -392,7 +366,7 @@
           );
           chart.plot.setData(data);
         });
-        setStatus("live", "live");
+        setStatus("Live", "live");
       })
       .catch(function (error) {
         setStatus(error.message, "error");
@@ -401,7 +375,7 @@
 
   function card(label, value, sub, severity) {
     return (
-      '<div class="card' + (severity ? " " + severity : "") + '">' +
+      '<div class="tile' + (severity ? " " + severity : "") + '">' +
       '<div class="label">' + label + "</div>" +
       '<div class="value">' + value + "</div>" +
       '<div class="sub">' + (sub || "&nbsp;") + "</div></div>"
@@ -541,10 +515,10 @@
         return (
           '<details class="metric-group"><summary>' + escapeHtml(group) +
           " (" + groups[group].length + ")" +
-          ' <button type="button" class="ghost" data-toggle-group="' + escapeHtml(group) +
-          '" data-scope="display">display all/none</button>' +
-          ' <button type="button" class="ghost" data-toggle-group="' + escapeHtml(group) +
-          '" data-scope="transmit">transmit all/none</button>' +
+          ' <button type="button" class="small" data-toggle-group="' + escapeHtml(group) +
+          '" data-scope="display">Display all/none</button>' +
+          ' <button type="button" class="small" data-toggle-group="' + escapeHtml(group) +
+          '" data-scope="transmit">Transmit all/none</button>' +
           "</summary>" + rows + "</details>"
         );
       })
@@ -631,7 +605,7 @@
     var error = document.getElementById("settings-error");
     error.hidden = true;
 
-    fetch("api/settings", { credentials: "same-origin" })
+    return fetch("api/settings", { credentials: "same-origin" })
       .then(function (r) {
         if (!r.ok) throw new Error("settings unavailable (" + r.status + ")");
         return r.json();
@@ -640,20 +614,20 @@
         fillSettings(values);
         applyInfluxVersion();
         buildMetricList();
-        document.getElementById("settings").showModal();
         return buildRuleList();
       })
       .catch(function (e) {
         error.textContent = e.message;
         error.hidden = false;
-        document.getElementById("settings").showModal();
       });
   }
 
   function saveSettings() {
     var error = document.getElementById("settings-error");
     var button = document.getElementById("settings-save");
+    var message = document.getElementById("settings-msg");
     error.hidden = true;
+    message.textContent = "Saving...";
     button.disabled = true;
 
     fetch("api/settings", {
@@ -668,15 +642,18 @@
       })
       .then(saveRules)
       .then(function () {
-        document.getElementById("settings").close();
+        message.textContent = "Saved.";
         return getJson("meta");
       })
       .then(function (fresh) {
         meta = fresh;
+        metricOptionsHtml = null;
         rebuildCharts();
-        return refreshHealth();
+        refreshHealth();
+        return openSettings();
       })
       .catch(function (e) {
+        message.textContent = "";
         error.textContent = e.message;
         error.hidden = false;
       })
@@ -711,15 +688,25 @@
     document.getElementById("influx-database-label").textContent = v2 ? "Bucket" : "Database";
   }
 
-  /* Settings need admin, so the button only appears for users who have it. */
+  /* Settings need admin, so the menu entry only appears for users who have it.
+   * They are read again each time their page is opened. */
   function setupSettings() {
     var open = document.getElementById("settings-open");
     fetch("api/settings", { credentials: "same-origin", method: "GET" }).then(function (r) {
-      if (!r.ok) return;
+      if (!r.ok) {
+        openView("dashboard");
+        return;
+      }
       open.hidden = false;
-      open.addEventListener("click", openSettings);
+      var view = document.querySelector('[data-view="settings"]');
+      var show = function () {
+        document.getElementById("settings-msg").textContent = "";
+        openSettings();
+      };
+      view.addEventListener("viewshown", show);
+      if (!view.hidden) show();
       document.getElementById("settings-cancel").addEventListener("click", function () {
-        document.getElementById("settings").close();
+        openView("dashboard");
       });
       document.getElementById("settings-save").addEventListener("click", saveSettings);
       document.getElementById("rule-add").addEventListener("click", addRule);
@@ -815,7 +802,7 @@
       (rule.enabled ? " checked" : "") + ' aria-label="Enabled" /></label>' +
       (rule.builtin
         ? '<span class="rule-locked" title="Built in: it can be retuned or switched off, but not deleted">\u2013</span>'
-        : '<button type="button" class="ghost" data-remove title="Delete this rule">&times;</button>');
+        : '<button type="button" class="small" data-remove title="Delete this rule">&times;</button>');
 
     var metric = row.querySelector('[data-field="metric"]');
     metric.value = rule.metric;
