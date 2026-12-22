@@ -1,0 +1,67 @@
+/* What only this app has: the dashboard, the metric list and the alert rules. */
+:root { --grid: rgb(0 0 0 / 9%); }
+[data-theme="dark"] { --grid: rgb(255 255 255 / 11%); }
+nav a[data-icon="status"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 11h4.300L9 4h2l4 12 2-5h5v2h-3.600L16 20h-2L10 8l-2.300 5H2z'/%3E%3C/svg%3E"); }
+
+.ranges { display: flex; flex-wrap: wrap; margin-left: auto; }
+.ranges button { border-radius: 0; margin-left: -1px; }
+.ranges button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.ranges button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.ranges button[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: #fff; }
+
+.alert { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 10px 14px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--danger); border-radius: var(--radius); }
+.alert-name { font-weight: 600; }
+.alert-detail { color: var(--muted); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tile { padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.tile .label { font-size: 12.5px; color: var(--muted); }
+.tile .value { margin-top: 2px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile.warn .value { color: var(--warning); }
+.tile.bad .value { color: var(--danger); }
+
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 12px; margin-bottom: 12px; }
+.chart { padding: 14px 16px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.chart h2 { font-size: 13.5px; margin-bottom: 8px; }
+.card .title { margin-bottom: 8px; }
+.card .title h2 { margin: 0; }
+.rows .num { text-align: right; font-variant-numeric: tabular-nums; }
+.rows th, .rows td { padding: 6px 8px; }
+
+.u-legend { font-size: 12px; }
+/* uPlot keys the legend with a hollow square, which reads poorly for line
+ * series. Collapsing the box to its top border reuses the inline color uPlot
+ * already sets and draws a short line instead. */
+.u-legend .u-marker { width: 16px; height: 0; border-width: 3px 0 0 !important; border-radius: 2px; vertical-align: middle; }
+
+.card > .help { max-width: 900px; margin: -6px 0 12px; }
+.card > .help + .row { border-top: 0; padding-top: 0; }
+.pill { margin-left: 6px; padding: 1px 8px; font-size: 11.5px; font-weight: 400; color: var(--muted); border: 1px solid var(--border); border-radius: 9px; vertical-align: 1px; }
+.pill.live { color: var(--success); border-color: var(--success); }
+.pill.error { color: var(--danger); border-color: var(--danger); }
+button.small { padding: 2px 8px; font-size: 11.5px; font-weight: 400; }
+
+.metric-head, .metric-row { display: grid; grid-template-columns: 1fr 70px 70px; gap: 6px; align-items: center; padding: 5px 10px; }
+.metric-head { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.metric-head span + span { text-align: center; }
+.metric-list { max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.metric-group summary { position: sticky; top: 0; padding: 7px 10px; background: var(--surface2); cursor: pointer; font-weight: 600; }
+.metric-group + .metric-group { border-top: 1px solid var(--border); }
+.metric-row + .metric-row { border-top: 1px solid var(--border); }
+.metric-row code { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.metric-row input { justify-self: center; margin: 0; }
+
+/* Name, metric, condition, threshold, duration, enabled, delete. */
+.rule-columns { display: grid; grid-template-columns: 1.2fr 1.6fr 8.5rem 8.5rem 8rem 2rem 2.4rem; gap: 8px; align-items: center; }
+.rule-head { padding-bottom: 6px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.rule-list { margin-bottom: 12px; }
+.rule { padding: 7px 0; border-top: 1px solid var(--border); }
+.rule input:not([type=checkbox]), .rule select { width: 100%; min-width: 0; }
+.rule .with-unit { display: flex; align-items: center; gap: 5px; }
+.rule .with-unit small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.rule .rule-locked { color: var(--muted); text-align: center; cursor: help; }
+@media (max-width: 1100px) {
+  .rule-head { display: none; }
+  .rule { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 860px) { .ranges { margin-left: 0; } }

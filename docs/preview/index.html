@@ -1,180 +1,205 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <script src="mock.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Metrics Dashboard</title>
-    <link rel="stylesheet" href="vendor/uPlot.min.css" />
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <header class="topbar">
-      <div class="identity">
-        <h1 id="device-model">Metrics</h1>
-        <p id="device-detail">Loading device information</p>
-      </div>
-      <div class="controls">
-        <div class="ranges" id="ranges" role="group" aria-label="Time range"></div>
-        <span class="pill" id="status">connecting</span>
-        <button type="button" class="ghost theme-toggle" id="theme-toggle">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-            <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <path d="M8 1.75a6.25 6.25 0 0 0 0 12.5z" fill="currentColor" />
-          </svg>
-          <span id="theme-label">Auto</span>
-        </button>
-        <button type="button" class="ghost" id="settings-open" hidden>Settings</button>
-      </div>
-    </header>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metrics</title>
+<link rel="stylesheet" href="vendor/uPlot.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="metrics.css">
+<script src="mock.js"></script>
+<script src="page.js"></script>
+<script src="menu.js"></script>
+</head>
+<body>
+  <header>
+    <span class="app">Metrics</span>
+    <span id="app-state" class="state connecting" role="status"><span class="dot"></span><span id="app-state-text" class="text">Connecting...</span></span>
+    <button id="theme" type="button" title="Light or dark" aria-label="Light or dark"></button>
+  </header>
+  <nav>
+    <a href="#dashboard" data-icon="status">Dashboard</a>
+    <a href="#settings" id="settings-open" data-icon="settings" hidden>Settings</a>
+    <a href="https://github.com/Mo3he/Axis_Cam_Metrics" class="source" data-icon="source" target="_blank" rel="noopener">Source and licenses</a>
+  </nav>
 
-    <dialog id="settings" class="settings">
-      <form method="dialog" id="settings-form">
-        <h2>Settings</h2>
-
-        <fieldset>
-          <legend>Metrics</legend>
-          <small>
-            Display controls what the dashboard charts. Transmit controls what leaves the device
-            over MQTT. Everything is collected and available on the API either way.
-          </small>
-          <div class="metric-head"><span>Metric</span><span>Display</span><span>Transmit</span></div>
-          <div class="metric-list" id="metric-list"></div>
-        </fieldset>
-
-        <fieldset>
-          <legend>Alert rules</legend>
-          <small>
-            A rule fires once its condition has held for the whole duration, which keeps a brief
-            spike from raising an alarm. Firing rules appear on the dashboard, raise a device event
-            and are published to MQTT. Built-in rules can be adjusted or switched off but not
-            deleted.
-          </small>
-          <div class="rule-head rule-columns">
-            <span>Name</span>
-            <span>Metric</span>
-            <span>Condition</span>
-            <span>Threshold</span>
-            <span>Held for</span>
-            <span>On</span>
-            <span></span>
-          </div>
-          <div class="rule-list" id="rule-list"></div>
-          <button type="button" class="ghost" id="rule-add">Add rule</button>
-        </fieldset>
-
-        <fieldset>
-          <legend>Sampling</legend>
-          <label>
-            <span>Interval</span>
-            <input type="number" name="SampleInterval" min="1" max="10" step="1" />
-            <small>Seconds between samples. A slower interval lengthens the fine-grained window.</small>
-          </label>
-        </fieldset>
-
-        <fieldset>
-          <legend>MQTT <span class="pill" id="mqtt-state">disabled</span></legend>
-          <label class="check">
-            <input type="checkbox" name="MqttEnabled" /><span>Publish to a broker</span>
-          </label>
-          <div class="grid">
-            <label><span>Host</span><input type="text" name="MqttHost" placeholder="broker.example.com" /></label>
-            <label><span>Port</span><input type="number" name="MqttPort" min="1" max="65535" /></label>
-            <label><span>Username</span><input type="text" name="MqttUsername" autocomplete="off" /></label>
-            <label><span>Password</span><input type="password" name="MqttPassword" autocomplete="new-password" /></label>
-            <label><span>Topic prefix</span><input type="text" name="MqttTopicPrefix" /></label>
-            <label><span>Publish every</span><input type="number" name="MqttInterval" min="1" max="3600" /></label>
-          </div>
-          <label class="check">
-            <input type="checkbox" name="MqttTls" /><span>Use TLS</span>
-          </label>
-          <label class="check">
-            <input type="checkbox" name="MqttDiscovery" /><span>Home Assistant discovery</span>
-          </label>
-          <label class="check">
-            <input type="checkbox" name="MqttDiscoveryAll" /><span>Discover every metric, not just the essentials</span>
-          </label>
-        </fieldset>
-
-        <fieldset>
-          <legend>InfluxDB <span class="pill" id="influx-state">disabled</span></legend>
-          <small>
-            Writes the transmitted metrics as line protocol. Everything goes into one measurement,
-            one field per metric, tagged with the device serial and model.
-          </small>
-          <label class="check">
-            <input type="checkbox" name="InfluxEnabled" /><span>Write to InfluxDB</span>
-          </label>
-          <div class="grid">
-            <label>
-              <span>Version</span>
-              <select name="InfluxVersion">
-                <option value="v2">2.x</option>
-                <option value="v1">1.x</option>
-              </select>
-            </label>
-            <label><span>Server URL</span><input type="text" name="InfluxUrl" placeholder="http://influx.example.com:8086" /></label>
-            <label><span id="influx-database-label">Bucket</span><input type="text" name="InfluxDatabase" /></label>
-            <label><span>Publish every</span><input type="number" name="InfluxInterval" min="1" max="3600" /></label>
-            <label><span>Measurement</span><input type="text" name="InfluxMeasurement" /></label>
-          </div>
-          <div class="grid" id="influx-v2-fields">
-            <label><span>Organisation</span><input type="text" name="InfluxOrg" /></label>
-            <label><span>API token</span><input type="password" name="InfluxToken" autocomplete="new-password" /></label>
-          </div>
-          <div class="grid" id="influx-v1-fields">
-            <label><span>Username</span><input type="text" name="InfluxUsername" autocomplete="off" /></label>
-            <label><span>Password</span><input type="password" name="InfluxPassword" autocomplete="new-password" /></label>
-          </div>
-        </fieldset>
-
-        <p class="form-error" id="settings-error" hidden></p>
-        <menu>
-          <button type="button" class="ghost" id="settings-cancel">Cancel</button>
-          <button type="button" class="primary" id="settings-save">Save</button>
-        </menu>
-      </form>
-    </dialog>
-
-    <p class="banner" id="banner" hidden></p>
-
-    <section class="alerts" id="alerts" hidden></section>
-
-    <section class="cards" id="cards"></section>
-
-    <section class="charts" id="charts"></section>
-
-    <section class="panel" id="procs-panel" hidden>
-      <div class="panel-head">
-        <h2>Top processes</h2>
-        <span class="panel-note" id="procs-note"></span>
-      </div>
-      <table class="procs">
+  <main class="page">
+  <section class="view" data-view="dashboard">
+    <div class="title">
+      <h1 id="device-model">Metrics</h1><span class="sub" id="device-detail">Loading device information</span>
+      <div class="ranges" id="ranges" role="group" aria-label="Time range"></div>
+    </div>
+    <div class="notice" id="banner" hidden></div>
+    <div id="alerts" hidden></div>
+    <div class="tiles" id="cards"></div>
+    <div class="charts" id="charts"></div>
+    <div class="card" id="procs-panel" hidden>
+      <div class="title"><h2>Top processes</h2><span class="sub" id="procs-note"></span></div>
+      <table class="rows">
         <thead>
           <tr><th>Process</th><th>PID</th><th class="num">CPU</th><th class="num">Memory</th></tr>
         </thead>
         <tbody id="procs-body"></tbody>
       </table>
-    </section>
-
-    <section class="panel" id="dlpu-panel" hidden>
-      <div class="panel-head">
-        <h2>Loaded models</h2>
-        <span class="panel-note" id="dlpu-note"></span>
-      </div>
-      <table class="procs">
+    </div>
+    <div class="card" id="dlpu-panel" hidden>
+      <div class="title"><h2>Loaded models</h2><span class="sub" id="dlpu-note"></span></div>
+      <table class="rows">
         <thead>
           <tr><th>Model</th><th>Device</th><th class="num">Size</th></tr>
         </thead>
         <tbody id="dlpu-body"></tbody>
       </table>
-    </section>
+    </div>
+    <div class="note" id="footer-text"></div>
+  </section>
 
-    <footer class="footer">
-      <span id="footer-text"></span>
-    </footer>
+  <section class="view" data-view="settings" hidden>
+    <div class="title"><h1>Settings</h1><span class="sub">Collected, shown and sent metrics</span></div>
+    <form id="settings-form">
+    <div class="toolbar sticky">
+      <button type="button" class="primary" id="settings-save">Save</button>
+      <button type="button" id="settings-cancel">Cancel</button>
+      <div class="msg" id="settings-msg" role="status"></div>
+    </div>
+    <div class="notice bad" id="settings-error" role="alert" hidden></div>
+    <div class="card">
+      <h2>Sampling</h2>
+      <div class="row">
+        <label for="SampleInterval">Interval</label>
+        <div class="help">Seconds between samples. A slower interval lengthens the fine-grained window.</div>
+        <div class="field"><input id="SampleInterval" type="number" name="SampleInterval" min="1" max="10" step="1" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Metrics</h2>
+      <div class="help">Display controls what the dashboard charts. Transmit controls what leaves the device over MQTT and InfluxDB. Everything is collected and available on the API either way.</div>
+      <div class="metric-head"><span>Metric</span><span>Display</span><span>Transmit</span></div>
+      <div class="metric-list" id="metric-list"></div>
+    </div>
+    <div class="card">
+      <h2>Alert rules</h2>
+      <div class="help">A rule fires once its condition has held for the whole duration, which keeps a brief spike from raising an alarm. Firing rules appear on the dashboard, raise a device event and are published to MQTT. Built-in rules can be adjusted or switched off but not deleted.</div>
+      <div class="rule-head rule-columns"><span>Name</span><span>Metric</span><span>Condition</span><span>Threshold</span><span>Held for</span><span>On</span><span></span></div>
+      <div class="rule-list" id="rule-list"></div>
+      <button type="button" id="rule-add">Add rule</button>
+    </div>
+    <div class="card">
+      <h2>MQTT <span class="pill" id="mqtt-state">disabled</span></h2>
+      <div class="row">
+        <label for="MqttEnabled">Publish to a broker</label>
+        <div class="help"></div>
+        <div class="field"><input type="checkbox" id="MqttEnabled" name="MqttEnabled"></div>
+      </div>
+      <div class="row">
+        <label for="MqttHost">Host</label>
+        <div class="help"></div>
+        <div class="field"><input id="MqttHost" type="text" placeholder="broker.example.com" name="MqttHost" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttPort">Port</label>
+        <div class="help"></div>
+        <div class="field"><input id="MqttPort" type="number" name="MqttPort" min="1" max="65535" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttUsername">Username</label>
+        <div class="help"></div>
+        <div class="field"><input id="MqttUsername" type="text" name="MqttUsername" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttPassword">Password</label>
+        <div class="help"></div>
+        <div class="field"><input id="MqttPassword" type="password" name="MqttPassword" autocomplete="new-password"></div>
+      </div>
+      <div class="row">
+        <label for="MqttTopicPrefix">Topic prefix</label>
+        <div class="help"></div>
+        <div class="field"><input id="MqttTopicPrefix" type="text" name="MqttTopicPrefix" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttInterval">Publish every</label>
+        <div class="help">Seconds.</div>
+        <div class="field"><input id="MqttInterval" type="number" name="MqttInterval" min="1" max="3600" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttTls">Use TLS</label>
+        <div class="help"></div>
+        <div class="field"><input type="checkbox" id="MqttTls" name="MqttTls"></div>
+      </div>
+      <div class="row">
+        <label for="MqttDiscovery">Home Assistant discovery</label>
+        <div class="help"></div>
+        <div class="field"><input type="checkbox" id="MqttDiscovery" name="MqttDiscovery"></div>
+      </div>
+      <div class="row">
+        <label for="MqttDiscoveryAll">Discover every metric</label>
+        <div class="help">Not just the essentials.</div>
+        <div class="field"><input type="checkbox" id="MqttDiscoveryAll" name="MqttDiscoveryAll"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>InfluxDB <span class="pill" id="influx-state">disabled</span></h2>
+      <div class="help">Writes the transmitted metrics as line protocol. Everything goes into one measurement, one field per metric, tagged with the device serial and model.</div>
+      <div class="row">
+        <label for="InfluxEnabled">Write to InfluxDB</label>
+        <div class="help"></div>
+        <div class="field"><input type="checkbox" id="InfluxEnabled" name="InfluxEnabled"></div>
+      </div>
+      <div class="row">
+        <label for="InfluxVersion">Version</label>
+        <div class="help"></div>
+        <div class="field"><select id="InfluxVersion" name="InfluxVersion"><option value="v2">2.x</option><option value="v1">1.x</option></select></div>
+      </div>
+      <div class="row">
+        <label for="InfluxUrl">Server URL</label>
+        <div class="help"></div>
+        <div class="field"><input id="InfluxUrl" type="text" placeholder="http://influx.example.com:8086" name="InfluxUrl" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="InfluxDatabase"><span id="influx-database-label">Bucket</span></label>
+        <div class="help"></div>
+        <div class="field"><input id="InfluxDatabase" type="text" name="InfluxDatabase" autocomplete="off"></div>
+      </div>
+      <div id="influx-v2-fields">
+      <div class="row">
+        <label for="InfluxOrg">Organization</label>
+        <div class="help"></div>
+        <div class="field"><input id="InfluxOrg" type="text" name="InfluxOrg" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="InfluxToken">API token</label>
+        <div class="help"></div>
+        <div class="field"><input id="InfluxToken" type="password" name="InfluxToken" autocomplete="new-password"></div>
+      </div>
+      </div>
+      <div id="influx-v1-fields">
+      <div class="row">
+        <label for="InfluxUsername">Username</label>
+        <div class="help"></div>
+        <div class="field"><input id="InfluxUsername" type="text" name="InfluxUsername" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="InfluxPassword">Password</label>
+        <div class="help"></div>
+        <div class="field"><input id="InfluxPassword" type="password" name="InfluxPassword" autocomplete="new-password"></div>
+      </div>
+      </div>
+      <div class="row">
+        <label for="InfluxInterval">Publish every</label>
+        <div class="help">Seconds.</div>
+        <div class="field"><input id="InfluxInterval" type="number" name="InfluxInterval" min="1" max="3600" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="InfluxMeasurement">Measurement</label>
+        <div class="help"></div>
+        <div class="field"><input id="InfluxMeasurement" type="text" name="InfluxMeasurement" autocomplete="off"></div>
+      </div>
+    </div>
+    </form>
+  </section>
+  </main>
 
-    <script src="vendor/uPlot.iife.min.js"></script>
+<script src="vendor/uPlot.iife.min.js"></script>
     <script src="app.js"></script>
-  </body>
+</body>
 </html>
