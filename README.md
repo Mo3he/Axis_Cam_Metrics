@@ -104,6 +104,10 @@ Download the EAP matching the device architecture from the
 3. Upload the EAP and start the app.
 4. Open the app to see the dashboard.
 
+The settings page tells when there is a newer version. For that, the browser that
+shows the page (not the camera) asks GitHub for the newest release, at most once a day
+and when you press *Check for updates*.
+
 ## Configuration
 
 Settings are stored in the device's parameter store and are available from

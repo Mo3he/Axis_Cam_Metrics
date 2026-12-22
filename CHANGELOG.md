@@ -17,6 +17,9 @@
   dashboard, and the settings are a page of their own instead of a window. All
   settings and functions are the same. InfluxDB shows only the login fields of
   the chosen version.
+- The page tells when there is a newer version, with a link to it, and has a
+  *Check for updates* button. The browser asks GitHub at most once a day.
+- The menu can be reduced to its icons, with the button at the left of the header.
 
 ## 0.1.11 - 2026-12-07
 
