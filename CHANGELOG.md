@@ -3,6 +3,7 @@
 ## 0.1.12 - 2026-12-22
 
 - Release 0.1.12.
+- Update Eclipse Paho MQTT C to 1.3.17.
 - **Security:** another website could change the app's settings through the
   browser of somebody who was logged in to the camera. Changes now need the
   header `X-Metrics-Action`, which other websites can't send. Scripts that
