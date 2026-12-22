@@ -385,12 +385,16 @@ not mistaken for a percentage.
 | `data/alerts` | Every rule with its current value and firing state |
 | `api/rules` | POST `action=save` or `action=delete` with the rule fields |
 
+Every POST to `api/` needs the header `X-Metrics-Action`, with any value. Other
+websites can't send it, so they can't change settings through the browser of
+somebody who is logged in to the device.
+
 Rule ids may use letters, digits, `_` and `-` (up to 47 characters), because
 they also name the device event. Other ids are rejected.
 
 ```sh
 curl -k --anyauth -u user:password -X POST \
-  'https://<device>/local/Metrics/api/rules' \
+  'https://<device>/local/Metrics/api/rules' -H 'X-Metrics-Action: save' \
   --data-urlencode action=save --data-urlencode id=fan_stopped \
   --data-urlencode 'name=Fan stopped' --data-urlencode metric=sensor.fan_rpm \
   --data-urlencode op=below --data-urlencode threshold=100 \

@@ -571,7 +571,7 @@
         return fetch("api/metrics", {
           method: "POST",
           credentials: "same-origin",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Metrics-Action": "save" },
           body: new URLSearchParams({ scope: scope, disabled: disabled.join(",") }).toString()
         });
       })
@@ -659,7 +659,7 @@
     fetch("api/settings", {
       method: "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Metrics-Action": "save" },
       body: collectSettings().toString()
     })
       .then(function (r) {
@@ -865,7 +865,7 @@
     return fetch("api/rules", {
       method: "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Metrics-Action": "save" },
       body: body.toString()
     }).then(function (r) {
       if (r.ok) return r;

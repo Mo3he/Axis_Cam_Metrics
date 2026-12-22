@@ -720,6 +720,21 @@ static gboolean handle_request(GSocketConnection *connection,
     return FALSE;
 }
 
+/* Required on every POST. HTML forms cannot set custom headers, and a
+ * cross-origin fetch that does needs a CORS preflight, which the camera's web
+ * server rejects, so other sites cannot change settings with an admin's
+ * session. */
+#define ACTION_HEADER "X-Metrics-Action"
+
+static gboolean has_action_header(const gchar *headers, gsize length) {
+    gchar *lower = g_ascii_strdown(headers, (gssize)length);
+    gchar *wanted = g_ascii_strdown("\r\n" ACTION_HEADER ":", -1);
+    gboolean found = strstr(lower, wanted) != NULL;
+    g_free(wanted);
+    g_free(lower);
+    return found;
+}
+
 static gboolean on_http_request(GSocketService *service, GSocketConnection *connection, GObject *source,
                                 gpointer user_data) {
     (void)service;
@@ -775,9 +790,15 @@ static gboolean on_http_request(GSocketService *service, GSocketConnection *conn
         gchar method[8] = {0};
         gchar *path = g_malloc0(MAX_PATH_LENGTH);
         if (sscanf(buffer, "%7s %8191s", method, path) == 2) {
-            gchar *request_body = g_strndup(buffer + header_length, total - header_length);
-            keep_open = handle_request(connection, method, path, request_body, read_only);
-            g_free(request_body);
+            if (strcmp(method, "POST") == 0 && !has_action_header(buffer, header_length)) {
+                syslog(LOG_WARNING, "rejected POST without %s header", ACTION_HEADER);
+                send_response(out, "403 Forbidden", "application/json",
+                              "{\"error\":\"missing " ACTION_HEADER " header\"}");
+            } else {
+                gchar *request_body = g_strndup(buffer + header_length, total - header_length);
+                keep_open = handle_request(connection, method, path, request_body, read_only);
+                g_free(request_body);
+            }
         } else {
             send_response(out, "400 Bad Request", "application/json", "{\"error\":\"bad request\"}");
         }
