@@ -25,6 +25,8 @@
 - The button that deletes an alert rule has a name for screen readers.
 - Asked to stop while it was still starting, as right after an update, the app
   could miss that and stop only after up to 90 seconds. It now stops at once.
+- After an update, the browser fetches the page's new style and script files by itself.
+  Before, it could go on using the old ones, and the page looked wrong until a forced refresh.
 
 ## 0.1.11 - 2026-12-07
 
