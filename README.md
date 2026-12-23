@@ -49,7 +49,8 @@ device's own authenticated reverse proxy.
 |---|---|
 | CPU | total and per-core usage, user/system/iowait/irq/steal split, per-core frequency |
 | Memory | used, free, available, buffers, cached, swap, and video memory (the reserved pool used by video, the encoder and analytics: Cmax on ARTPEC, DSP DRAM on Ambarella) |
-| Temperature | every thermal zone, plus named sensors such as Optics, ImageSensor, IR, heater and fan speed where the product reports them |
+| Temperature | every thermal zone, plus named sensors such as Optics, ImageSensor and IR where the product reports them |
+| Fan and heater | fan speed in rpm and whether the heater is running, where the product reports them ([not temperatures](#fan-speed-and-heater-state)) |
 | Network | per-interface throughput, packet rate, errors, drops, link speed, link state |
 | Disk | per-device read/write throughput, IOPS and utilisation |
 | Storage | per-filesystem total, used, free and usage percent, plus SD card wear and pre-EOL state |
@@ -60,6 +61,22 @@ device's own authenticated reverse proxy.
 
 A device with no PoE ports, no power meter, no DLPU or no SD card simply reports
 none of those groups; the panels are built from what was found.
+
+#### Fan speed and heater state
+
+Two metrics have a name that starts with `sensor.` but are not temperatures:
+
+| Metric | Value | Prometheus name |
+|---|---|---|
+| `sensor.fan_rpm` | fan speed in revolutions per minute (rpm), 0 when the fan is off | `axis_sensor_fan_rpm` |
+| `sensor.heater` | 1 when the heater is running, 0 when it is not | `axis_sensor_heater` |
+
+Leave both out when a dashboard shows every `sensor.` metric as a temperature.
+Otherwise a fan at 3691 rpm looks like 3691 °C. The InfluxDB section has
+[queries for Grafana](#temperatures-in-grafana) that do this. Names are
+case-sensitive: `sensor.Heater`, which some cameras also have, is a temperature.
+
+#### DLPU rate
 
 The DLPU rate comes from the driver's interrupt counter, and what it counts
 depends on the chip:
@@ -206,11 +223,41 @@ The app can push to InfluxDB as well, in either dialect:
 
 Everything lands in one measurement (`axis_metrics` by default), one field per
 metric id, tagged with the device serial and model. Only metrics enabled for
-transmit are sent.
+transmit are sent. InfluxDB gets the values without units: `data/meta` lists the
+unit of every metric, and `sensor.fan_rpm` and `sensor.heater` are
+[not temperatures](#fan-speed-and-heater-state).
 
 ```text
 axis_metrics,device=B8A44F123456,model=AXIS\ P3288-LV cpu.usage=23.15,mem.used=525074400 1788163510
 ```
+
+### Temperatures in Grafana
+
+These queries show every named temperature sensor, without the fan speed and the
+heater state. Change `axis_metrics` if you set another measurement, and `cams` to
+the name of your bucket.
+
+InfluxDB 2.x (Flux):
+
+```text
+from(bucket: "cams")
+  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)
+  |> filter(fn: (r) => r._measurement == "axis_metrics")
+  |> filter(fn: (r) => r._field =~ /^sensor\./)
+  |> filter(fn: (r) => r._field != "sensor.fan_rpm" and r._field != "sensor.heater")
+  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)
+```
+
+InfluxDB 1.x (InfluxQL):
+
+```sql
+SELECT mean(/^sensor\.[^fh]/) FROM "axis_metrics"
+WHERE $timeFilter GROUP BY time($__interval), "device" fill(none)
+```
+
+InfluxQL can't leave out single names here, so `[^fh]` skips every name that
+starts with a small `f` or `h`. The temperature sensors start with a capital
+letter on the devices we have seen.
 
 The write runs on a worker thread, because a broker or database that stops
 answering would otherwise block the sampler and with it the whole dashboard. The
