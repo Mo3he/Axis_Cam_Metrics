@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- MQTT over TLS and InfluxDB over HTTPS now also trust the CAs that you added to
+  the camera (**System -> Security**), so a server with a certificate from your
+  own CA works. Before, only the CAs that come with AXIS OS counted.
+
 ## 0.1.12 - 2026-12-22
 
 - Release 0.1.12.

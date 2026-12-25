@@ -12,6 +12,8 @@
 
 #include "mqtt.h"
 
+#include "camera_ca.h"
+
 #include <MQTTAsync.h>
 #include <math.h>
 #include <string.h>
@@ -376,6 +378,8 @@ static void connect_now(Mqtt *mqtt) {
     if (mqtt->config.tls) {
         ssl.enableServerCertAuth = 1;
         ssl.verify = 1;
+        /* Paho reads this again for every connection. */
+        ssl.CApath = camera_ca_path();
         options.ssl = &ssl;
     }
 

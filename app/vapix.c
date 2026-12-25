@@ -75,12 +75,12 @@ gboolean vapix_available(void) {
     return handle != NULL && credentials != NULL;
 }
 
-static gchar *request(const char *endpoint, const char *json_body) {
+static gchar *request(const char *prefix, const char *endpoint, const char *json_body) {
     if (!vapix_available())
         return NULL;
 
     char url[512];
-    g_snprintf(url, sizeof(url), "http://%s/axis-cgi/%s", VAPIX_HOST, endpoint);
+    g_snprintf(url, sizeof(url), "http://%s/%s%s", VAPIX_HOST, prefix, endpoint);
 
     Buffer buffer = {NULL, 0};
     struct curl_slist *headers = NULL;
@@ -111,11 +111,15 @@ static gchar *request(const char *endpoint, const char *json_body) {
 }
 
 gchar *vapix_get(const char *endpoint) {
-    return request(endpoint, NULL);
+    return request("axis-cgi/", endpoint, NULL);
+}
+
+gchar *vapix_get_path(const char *path) {
+    return request("", path, NULL);
 }
 
 gchar *vapix_post_json(const char *endpoint, const char *json_body) {
-    return request(endpoint, json_body);
+    return request("axis-cgi/", endpoint, json_body);
 }
 
 void vapix_cleanup(void) {

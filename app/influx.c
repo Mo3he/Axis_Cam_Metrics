@@ -7,6 +7,8 @@
 
 #include "influx.h"
 
+#include "camera_ca.h"
+
 #include <curl/curl.h>
 #include <math.h>
 #include <string.h>
@@ -171,6 +173,8 @@ static void write_payload(Influx *influx, const InfluxConfig *config, const char
     curl_easy_setopt(handle, CURLOPT_TIMEOUT, INFLUX_TIMEOUT);
     curl_easy_setopt(handle, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(handle, CURLOPT_FOLLOWLOCATION, 1L);
+    /* On top of curl's own CA file, which stays in use. */
+    curl_easy_setopt(handle, CURLOPT_CAPATH, CAMERA_CA_DIR);
 
     CURLcode rc = curl_easy_perform(handle);
     long status = 0;

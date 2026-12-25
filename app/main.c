@@ -19,6 +19,7 @@
 
 #include "api.h"
 #include "alerts.h"
+#include "camera_ca.h"
 #include "collect.h"
 #include "influx.h"
 #include "metrics.h"
@@ -272,6 +273,21 @@ static void on_storage_changed(gpointer user_data) {
     start_sampling();
 }
 
+static gboolean parameter_is_yes(const char *name) {
+    return g_strcmp0(parameter_value(name), "yes") == 0;
+}
+
+/* Only while something connects with TLS: the list is not needed otherwise. */
+static void update_camera_cas(void) {
+    gboolean mqtt_tls = parameter_is_yes("MqttEnabled") && parameter_is_yes("MqttTls");
+    const char *influx_url = parameter_value("InfluxUrl");
+    gboolean influx_tls = parameter_is_yes("InfluxEnabled") && influx_url &&
+                          g_ascii_strncasecmp(influx_url, "https://", strlen("https://")) == 0;
+    gboolean failing = (mqtt_tls && strcmp(api.mqtt_status, "connected") != 0) ||
+                       (influx_tls && strcmp(api.influx_status, "connected") != 0);
+    camera_ca_tick(mqtt_tls || influx_tls, failing);
+}
+
 static gboolean on_sample_tick(gpointer user_data) {
     (void)user_data;
     collector_sample(collector, sample_buffer);
@@ -283,11 +299,8 @@ static gboolean on_sample_tick(gpointer user_data) {
     procs_tick(procs);
     g_strlcpy(api.mqtt_status, mqtt_state(mqtt), sizeof(api.mqtt_status));
     influx_state(influx, api.influx_status, sizeof(api.influx_status));
+    update_camera_cas();
     return G_SOURCE_CONTINUE;
-}
-
-static gboolean parameter_is_yes(const char *name) {
-    return g_strcmp0(parameter_value(name), "yes") == 0;
 }
 
 static void apply_mqtt_settings(void) {
@@ -318,6 +331,8 @@ static void apply_mqtt_settings(void) {
         g_snprintf(config.topic_prefix, sizeof(config.topic_prefix), "axis/%s/metrics",
                    api.device.serial[0] ? api.device.serial : "device");
 
+    if (config.enabled && config.tls)
+        camera_ca_refresh();
     mqtt_apply(mqtt, &config);
 }
 
@@ -341,6 +356,8 @@ static void apply_influx_settings(void) {
     config.interval_s = (guint)g_ascii_strtoull(parameter_value("InfluxInterval"), NULL, 10);
     config.interval_s = CLAMP(config.interval_s, 1, 3600);
 
+    if (config.enabled && g_ascii_strncasecmp(config.url, "https://", strlen("https://")) == 0)
+        camera_ca_refresh();
     influx_apply(influx, &config);
 }
 

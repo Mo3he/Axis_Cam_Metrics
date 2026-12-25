@@ -137,7 +137,7 @@ Settings are stored in the device's parameter store and are available from
 | `MqttEnabled` | `no` | Publish metrics to an MQTT broker. |
 | `MqttHost` | empty | Broker hostname or address. |
 | `MqttPort` | `1883` | Broker port. Defaults to 8883 when TLS is on and the port is unset. |
-| `MqttTls` | `no` | Connect with TLS, verifying against the device's CA store. |
+| `MqttTls` | `no` | Connect with TLS. The broker's certificate is always checked, see [TLS and private CAs](#tls-and-private-cas). |
 | `MqttUsername` | empty | Broker username. |
 | `MqttPassword` | empty | Broker password. Stored write-only. |
 | `MqttTopicPrefix` | empty | Defaults to `axis/<serial>/metrics`. |
@@ -146,7 +146,7 @@ Settings are stored in the device's parameter store and are available from
 | `MqttDiscoveryAll` | `no` | Publish a config for every metric instead of a curated subset. |
 | `InfluxEnabled` | `no` | Write metrics to InfluxDB. |
 | `InfluxVersion` | `v2` | `v1` for 1.x, `v2` for 2.x. Selects the endpoint and the authentication. |
-| `InfluxUrl` | empty | Server URL, for example `http://influx.example.com:8086`. |
+| `InfluxUrl` | empty | Server URL, for example `http://influx.example.com:8086`. With `https://` the certificate is checked, see [TLS and private CAs](#tls-and-private-cas). |
 | `InfluxDatabase` | empty | Bucket on 2.x, database on 1.x. |
 | `InfluxOrg` | empty | Organisation. 2.x only. |
 | `InfluxToken` | empty | API token. 2.x only. Stored write-only. |
@@ -157,6 +157,23 @@ Settings are stored in the device's parameter store and are available from
 
 Alert rules, the metrics to display and transmit, and the theme are all set from
 the dashboard rather than the parameter store.
+
+## TLS and private CAs
+
+For MQTT with TLS and for InfluxDB with `https://`, the app accepts a server
+whose certificate was signed by a CA that comes with AXIS OS, or by a CA that
+you added to the camera under **System -> Security**. The four Axis device ID
+CAs in the camera's list are left out. The certificate must also be valid for
+the address in the settings.
+
+A self-signed server certificate works too: add the certificate itself to the
+camera. It must be marked as a CA (`CA:TRUE`), as `openssl req -x509` does by
+default; the camera refuses to add one without that mark.
+
+The app reads the camera's list when a connection is set up, then every
+5 minutes, and every minute while a connection doesn't work. After you remove
+a CA from the camera, a connection that is already open stays open; the next
+one is refused. If the list can't be read, the app uses the last copy.
 
 ## MQTT
 
@@ -169,7 +186,7 @@ With MQTT enabled the app publishes:
 
 The client is Eclipse Paho, linked statically: AXIS OS 12 ships `libpaho` but
 OS 13 does not, and recorders have no device MQTT client API at all, so neither
-can be relied on. TLS uses the device's own OpenSSL 3 and CA trust store.
+can be relied on. TLS uses the device's own OpenSSL 3.
 
 ### Home Assistant
 

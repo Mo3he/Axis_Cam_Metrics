@@ -33,3 +33,16 @@ $CC -Wall -Wextra -Werror -g -O1 $GLIB_CFLAGS \
 	$GLIB_LIBS -lm
 
 "$OUT/test_store"
+
+# The CA list needs OpenSSL as well, which GitHub's runners have.
+if ! pkg-config --exists libcrypto 2>/dev/null; then
+	echo 'libcrypto development files not found, test_camera_ca skipped' >&2
+	exit 0
+fi
+# shellcheck disable=SC2046,SC2086
+$CC -Wall -Wextra -Werror -g -O1 -DCAMERA_CA_NO_VAPIX $GLIB_CFLAGS $(pkg-config --cflags libcrypto) \
+	-o "$OUT/test_camera_ca" \
+	tests/test_camera_ca.c app/camera_ca.c \
+	$GLIB_LIBS $(pkg-config --libs libcrypto)
+
+"$OUT/test_camera_ca"
