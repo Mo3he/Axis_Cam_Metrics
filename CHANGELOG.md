@@ -13,6 +13,9 @@
 - The camera's event list shows the app's name in front of the alert events, for
   example "Metrics: CPU usage high". Rules on the camera that use these events
   keep working: only the shown name is new.
+- A setting changed at the moment when the app looked through its settings, which it
+  did every 30 seconds, could take 20 seconds or more to save, and the app stood still
+  that long. The app no longer looks on a timer: the camera tells it about each change.
 
 ## 0.1.12 - 2026-12-22
 
