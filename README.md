@@ -137,7 +137,8 @@ Settings are stored in the device's parameter store and are available from
 | `MqttEnabled` | `no` | Publish metrics to an MQTT broker. |
 | `MqttHost` | empty | Broker hostname or address. |
 | `MqttPort` | `1883` | Broker port. Defaults to 8883 when TLS is on and the port is unset. |
-| `MqttTls` | `no` | Connect with TLS. The broker's certificate is always checked, see [TLS and private CAs](#tls-and-private-cas). |
+| `MqttTls` | `no` | Connect with TLS. The broker's certificate is checked, see [TLS and private CAs](#tls-and-private-cas). |
+| `MqttTlsAllowUntrusted` | `no` | Accept any broker certificate, see [Allow untrusted certificate](#allow-untrusted-certificate). |
 | `MqttUsername` | empty | Broker username. |
 | `MqttPassword` | empty | Broker password. Stored write-only. |
 | `MqttTopicPrefix` | empty | Defaults to `axis/<serial>/metrics`. |
@@ -147,6 +148,7 @@ Settings are stored in the device's parameter store and are available from
 | `InfluxEnabled` | `no` | Write metrics to InfluxDB. |
 | `InfluxVersion` | `v2` | `v1` for 1.x, `v2` for 2.x. Selects the endpoint and the authentication. |
 | `InfluxUrl` | empty | Server URL, for example `http://influx.example.com:8086`. With `https://` the certificate is checked, see [TLS and private CAs](#tls-and-private-cas). |
+| `InfluxTlsAllowUntrusted` | `no` | Accept any server certificate, see [Allow untrusted certificate](#allow-untrusted-certificate). |
 | `InfluxDatabase` | empty | Bucket on 2.x, database on 1.x. |
 | `InfluxOrg` | empty | Organisation. 2.x only. |
 | `InfluxToken` | empty | API token. 2.x only. Stored write-only. |
@@ -174,6 +176,17 @@ The app reads the camera's list when a connection is set up, then every
 5 minutes, and every minute while a connection doesn't work. After you remove
 a CA from the camera, a connection that is already open stays open; the next
 one is refused. If the list can't be read, the app uses the last copy.
+
+### Allow untrusted certificate
+
+Some servers have a certificate that can't pass this check, for example one that
+the server made itself, without the mark `CA:TRUE` or without its address. For
+such a server, turn on **Allow untrusted certificate** in the settings. MQTT and
+InfluxDB each have their own option, and both are off by default.
+
+The connection is then still encrypted, but the app checks neither the CA nor
+the address. Another device on the network could pretend to be the server and
+read the login and the data, so add a CA to the camera instead where you can.
 
 ## MQTT
 
@@ -431,6 +444,8 @@ are published three ways:
 - As **stateful Axis events** under `CameraApplicationPlatform/Metrics/<rule>`,
   so they appear in the device's own action rules next to motion and tampering
   and can trigger a recording or notification with no involvement from this app.
+  The camera shows them with the app's name in front, for example
+  "Metrics: CPU usage high".
 - As a retained MQTT message on `<prefix>/alert/<rule>`.
 - To the system log.
 

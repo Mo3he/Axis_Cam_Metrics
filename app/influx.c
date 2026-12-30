@@ -175,6 +175,10 @@ static void write_payload(Influx *influx, const InfluxConfig *config, const char
     curl_easy_setopt(handle, CURLOPT_FOLLOWLOCATION, 1L);
     /* On top of curl's own CA file, which stays in use. */
     curl_easy_setopt(handle, CURLOPT_CAPATH, CAMERA_CA_DIR);
+    if (config->allow_untrusted) {
+        curl_easy_setopt(handle, CURLOPT_SSL_VERIFYPEER, 0L);
+        curl_easy_setopt(handle, CURLOPT_SSL_VERIFYHOST, 0L);
+    }
 
     CURLcode rc = curl_easy_perform(handle);
     long status = 0;

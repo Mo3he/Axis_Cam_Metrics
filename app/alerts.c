@@ -14,6 +14,8 @@
 
 #define RULES_FILE   "/usr/local/packages/Metrics/localdata/alerts.ini"
 #define EVENT_TOPIC  "Metrics"
+/* Event lists show the name without the topic above it, so it says whose event it is. */
+#define EVENT_NAME_PREFIX "Metrics: "
 #define MAX_RULES    64
 
 struct Alerts {
@@ -120,6 +122,7 @@ static void declare_rule(Alerts *alerts, AlertRule *rule) {
         return;
 
     AXEventKeyValueSet *set = ax_event_key_value_set_new();
+    gchar *shown_name = g_strconcat(EVENT_NAME_PREFIX, rule->name, NULL);
     gint dummy = 0;
     ax_event_key_value_set_add_key_value(set, "topic0", "tnsaxis", "CameraApplicationPlatform",
                                          AX_VALUE_TYPE_STRING, NULL);
@@ -127,7 +130,7 @@ static void declare_rule(Alerts *alerts, AlertRule *rule) {
                                          AX_VALUE_TYPE_STRING, NULL);
     ax_event_key_value_set_add_nice_names(set, "topic1", "tnsaxis", EVENT_TOPIC, "Metrics", NULL);
     ax_event_key_value_set_add_key_value(set, "topic2", "tnsaxis", rule->id, AX_VALUE_TYPE_STRING, NULL);
-    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", rule->id, rule->name, NULL);
+    ax_event_key_value_set_add_nice_names(set, "topic2", "tnsaxis", rule->id, shown_name, NULL);
     ax_event_key_value_set_add_key_value(set, "state", NULL, &dummy, AX_VALUE_TYPE_BOOL, NULL);
     ax_event_key_value_set_mark_as_data(set, "state", NULL, NULL);
 
@@ -137,6 +140,7 @@ static void declare_rule(Alerts *alerts, AlertRule *rule) {
     else
         syslog(LOG_WARNING, "could not declare event for rule %s", rule->id);
 
+    g_free(shown_name);
     ax_event_key_value_set_free(set);
 }
 

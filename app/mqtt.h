@@ -8,6 +8,7 @@ typedef struct {
     char host[128];
     guint port;
     gboolean tls;
+    gboolean allow_untrusted; /* TLS without checking the broker's certificate. */
     char username[64];
     char password[128];
     char topic_prefix[128];

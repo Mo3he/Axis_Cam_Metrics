@@ -9,6 +9,7 @@ typedef struct {
     gboolean enabled;
     InfluxVersion version;
     char url[256];      /* Base server URL, no path. */
+    gboolean allow_untrusted; /* HTTPS without checking the server's certificate. */
     char database[96];  /* v1 database, v2 bucket. */
     char org[96];       /* v2 only. */
     char token[256];    /* v2 only. */

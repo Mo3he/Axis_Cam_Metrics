@@ -554,7 +554,8 @@
 
   /* ------------------------------------------------------------- settings */
 
-  var CHECKBOXES = ["MqttEnabled", "MqttTls", "MqttDiscovery", "MqttDiscoveryAll", "InfluxEnabled"];
+  var CHECKBOXES = ["MqttEnabled", "MqttTls", "MqttTlsAllowUntrusted", "MqttDiscovery", "MqttDiscoveryAll",
+    "InfluxEnabled", "InfluxTlsAllowUntrusted"];
   /* The API never returns these; it only reports <name>IsSet. */
   var SECRETS = ["MqttPassword", "InfluxToken", "InfluxPassword"];
 
@@ -613,6 +614,7 @@
       .then(function (values) {
         fillSettings(values);
         applyInfluxVersion();
+        showUntrustedWarnings();
         buildMetricList();
         return buildRuleList();
       })
@@ -688,6 +690,13 @@
     document.getElementById("influx-database-label").textContent = v2 ? "Bucket" : "Database";
   }
 
+  /* Shown while the box is ticked, also before saving. */
+  function showUntrustedWarnings() {
+    var form = settingsForm();
+    document.getElementById("mqtt-untrusted").hidden = !form.elements.MqttTlsAllowUntrusted.checked;
+    document.getElementById("influx-untrusted").hidden = !form.elements.InfluxTlsAllowUntrusted.checked;
+  }
+
   /* Settings need admin, so the menu entry only appears for users who have it.
    * They are read again each time their page is opened. */
   function setupSettings() {
@@ -711,6 +720,8 @@
       document.getElementById("settings-save").addEventListener("click", saveSettings);
       document.getElementById("rule-add").addEventListener("click", addRule);
       settingsForm().elements.InfluxVersion.addEventListener("change", applyInfluxVersion);
+      settingsForm().elements.MqttTlsAllowUntrusted.addEventListener("change", showUntrustedWarnings);
+      settingsForm().elements.InfluxTlsAllowUntrusted.addEventListener("change", showUntrustedWarnings);
       refreshHealth();
       setInterval(refreshHealth, 10000);
     });

@@ -127,6 +127,12 @@
         <div class="field"><input type="checkbox" id="MqttTls" name="MqttTls"></div>
       </div>
       <div class="row">
+        <label for="MqttTlsAllowUntrusted">Allow untrusted certificate</label>
+        <div class="help">For a broker with a self-signed certificate. Only used with TLS.</div>
+        <div class="field"><input type="checkbox" id="MqttTlsAllowUntrusted" name="MqttTlsAllowUntrusted"></div>
+      </div>
+      <div class="notice" id="mqtt-untrusted" hidden>The connection is encrypted, but the broker's identity is not checked. Another device on the network could pretend to be the broker and read the password and the data.</div>
+      <div class="row">
         <label for="MqttDiscovery">Home Assistant discovery</label>
         <div class="help"></div>
         <div class="field"><input type="checkbox" id="MqttDiscovery" name="MqttDiscovery"></div>
@@ -155,6 +161,12 @@
         <div class="help"></div>
         <div class="field"><input id="InfluxUrl" type="text" placeholder="http://influx.example.com:8086" name="InfluxUrl" autocomplete="off"></div>
       </div>
+      <div class="row">
+        <label for="InfluxTlsAllowUntrusted">Allow untrusted certificate</label>
+        <div class="help">For a server with a self-signed certificate. Only used with https://.</div>
+        <div class="field"><input type="checkbox" id="InfluxTlsAllowUntrusted" name="InfluxTlsAllowUntrusted"></div>
+      </div>
+      <div class="notice" id="influx-untrusted" hidden>The connection is encrypted, but the server's identity is not checked. Another device on the network could pretend to be the server and read the login and the data.</div>
       <div class="row">
         <label for="InfluxDatabase"><span id="influx-database-label">Bucket</span></label>
         <div class="help"></div>

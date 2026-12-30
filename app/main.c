@@ -61,6 +61,7 @@ static Parameter parameters[] = {
     {"MqttHost", "", FALSE, NULL},
     {"MqttPort", "1883", FALSE, NULL},
     {"MqttTls", "no", FALSE, NULL},
+    {"MqttTlsAllowUntrusted", "no", FALSE, NULL},
     {"MqttUsername", "", FALSE, NULL},
     {"MqttPassword", "", TRUE, NULL},
     {"MqttTopicPrefix", "", FALSE, NULL},
@@ -70,6 +71,7 @@ static Parameter parameters[] = {
     {"InfluxEnabled", "no", FALSE, NULL},
     {"InfluxVersion", "v2", FALSE, NULL},
     {"InfluxUrl", "", FALSE, NULL},
+    {"InfluxTlsAllowUntrusted", "no", FALSE, NULL},
     {"InfluxDatabase", "", FALSE, NULL},
     {"InfluxOrg", "", FALSE, NULL},
     {"InfluxToken", "", TRUE, NULL},
@@ -309,6 +311,7 @@ static void apply_mqtt_settings(void) {
 
     config.enabled = parameter_is_yes("MqttEnabled");
     config.tls = parameter_is_yes("MqttTls");
+    config.allow_untrusted = parameter_is_yes("MqttTlsAllowUntrusted");
     config.discovery = parameter_is_yes("MqttDiscovery");
     config.discovery_all = parameter_is_yes("MqttDiscoveryAll");
     g_strlcpy(config.host, parameter_value("MqttHost"), sizeof(config.host));
@@ -341,6 +344,7 @@ static void apply_influx_settings(void) {
     memset(&config, 0, sizeof(config));
 
     config.enabled = parameter_is_yes("InfluxEnabled");
+    config.allow_untrusted = parameter_is_yes("InfluxTlsAllowUntrusted");
     config.version = g_strcmp0(parameter_value("InfluxVersion"), "v1") == 0 ? INFLUX_V1 : INFLUX_V2;
     g_strlcpy(config.url, parameter_value("InfluxUrl"), sizeof(config.url));
     g_strlcpy(config.database, parameter_value("InfluxDatabase"), sizeof(config.database));

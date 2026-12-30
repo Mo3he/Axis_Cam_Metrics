@@ -319,6 +319,7 @@ static void disconnect(Mqtt *mqtt) {
 
 static gboolean connection_differs(const MqttConfig *a, const MqttConfig *b) {
     return a->enabled != b->enabled || a->port != b->port || a->tls != b->tls ||
+           a->allow_untrusted != b->allow_untrusted ||
            strcmp(a->host, b->host) != 0 || strcmp(a->username, b->username) != 0 ||
            strcmp(a->password, b->password) != 0 || strcmp(a->topic_prefix, b->topic_prefix) != 0;
 }
@@ -376,8 +377,9 @@ static void connect_now(Mqtt *mqtt) {
 
     MQTTAsync_SSLOptions ssl = MQTTAsync_SSLOptions_initializer;
     if (mqtt->config.tls) {
-        ssl.enableServerCertAuth = 1;
-        ssl.verify = 1;
+        /* The first checks the CA, the second the host name. */
+        ssl.enableServerCertAuth = mqtt->config.allow_untrusted ? 0 : 1;
+        ssl.verify = mqtt->config.allow_untrusted ? 0 : 1;
         /* Paho reads this again for every connection. */
         ssl.CApath = camera_ca_path();
         options.ssl = &ssl;
